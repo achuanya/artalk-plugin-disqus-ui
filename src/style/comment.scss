@@ -1,0 +1,42 @@
+@use './variables' as *;
+
+.artalk {
+  .atk-comment > .atk-main {
+    & > .atk-header {
+      font-size: 16px;
+      margin-bottom: 0.2em;
+
+      .atk-item {
+        &.atk-nick,
+        &.atk-nick a {
+          font-size: 16px;
+        }
+
+        &.atk-reply-at > .atk-arrow:before {
+          border-bottom-color: var(--at-color-meta);
+        }
+      }
+    }
+
+    & > .atk-footer .atk-actions {
+      & > span:not(:last-child):not(.atk-hide) {
+        margin-right: 6px;
+      }
+
+      .atk-item {
+        font-size: 12px;
+        color: var(--at-color-meta);
+      }
+
+      & > span.atk-item {
+        margin-right: 16px;
+      }
+
+      .atk-dot {
+        font-size: 12px;
+        color: var(--at-color-meta);
+        margin-right: 16px;
+      }
+    }
+  }
+}

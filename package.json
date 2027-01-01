@@ -1,0 +1,41 @@
+{
+  "name": "artalk-plugin-disqus-ui",
+  "version": "0.1.0",
+  "description": "iDisqus-style comment box UI plugin for Artalk",
+  "license": "MIT",
+  "minAppVersion": "2.11.0",
+  "type": "module",
+  "main": "./dist/artalk-plugin-disqus-ui.js",
+  "module": "./dist/artalk-plugin-disqus-ui.mjs",
+  "types": "./dist/artalk-plugin-disqus-ui.d.ts",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview"
+  },
+  "peerDependencies": {
+    "artalk": "^2.11.0"
+  },
+  "devDependencies": {
+    "@artalk/plugin-kit": "^1.0.9",
+    "artalk": "^2.11.0",
+    "sass": "^1.80.0",
+    "typescript": "^5.6.2",
+    "vite": "^8.0.0"
+  },
+  "exports": {
+    ".": {
+      "require": {
+        "types": "./dist/artalk-plugin-disqus-ui.d.cts",
+        "default": "./dist/artalk-plugin-disqus-ui.cjs"
+      },
+      "default": {
+        "types": "./dist/artalk-plugin-disqus-ui.d.ts",
+        "default": "./dist/artalk-plugin-disqus-ui.mjs"
+      }
+    }
+  }
+}
