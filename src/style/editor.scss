@@ -43,7 +43,73 @@
         max-height: none;
         overflow: hidden;
       }
-    
+}
+
+// ---------------------------------------------------------------------------
+//  Emoticon panel — expands in flow inside the bottom area.
+//  The wrap sits between the textarea and .atk-bottom, so the toolbar (and
+//  everything below it) is pushed down and its buttons end up below the panel.
+//  The resting style is the fully expanded state; the expand/collapse motion
+//  (height + opacity) is driven from JS by emoticon-panel.ts.
+// ---------------------------------------------------------------------------
+@mixin atk-emoticon-flow {
+  // Outer (border-box) height of the panel. `min()` keeps the 60vh cap for
+  // short viewports visible to the panel content below, where a plain
+  // `height` + `max-height` pair would only clip it.
+  --atk-emoticon-panel-height: min(240px, 60vh);
+
+  position: relative;
+  top: auto;
+  right: auto;
+  bottom: auto;
+  left: auto;
+  z-index: auto;
+  // DOM order already places the wrap between textarea and toolbar.
+  order: 0;
+  // Never shrink below its height, so the toolbar keeps its own 36px.
+  flex: none;
+  width: auto;
+  height: var(--atk-emoticon-panel-height);
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  background: var(--at-color-bg);
+  // divider against the textarea; the toolbar's own border-top closes the panel
+  border: none;
+  border-top: 2px solid var(--at-color-border);
+  border-radius: 0;
+  box-shadow: none;
+  overflow: hidden;
+  animation: none;
+  // the motion is driven by JS; upstream declares `transition: height` here
+  transition: none;
+
+  // Cancel the floating-placement variants set by JS — we don't float.
+  &.atk-panel-place-top,
+  &.atk-panel-place-bottom {
+    position: relative;
+    top: auto;
+    bottom: auto;
+    margin-top: 0;
+    box-shadow: none;
+  }
+
+  // The panel content keeps its full height while the wrap height is animated
+  // (0 -> full), so the wrap clips it from the bottom instead of reflowing the
+  // emoticon grid on every frame. `- 2px` is the wrap's border-top.
+  & > .atk-editor-plug-emoticons {
+    position: relative;
+    height: calc(var(--atk-emoticon-panel-height) - 2px);
+  }
+
+  // Artalk closes a panel by hiding the wrap inline. `.atk-panel-closing` is
+  // added only while the collapse motion plays; `!important` keeps the wrap
+  // rendered on top of that inline `display: none`, which stays untouched as
+  // the source of truth.
+  &.atk-panel-closing {
+    display: block !important;
+  }
 }
 
 .artalk {
@@ -232,6 +298,8 @@
 
       // -----------------------------------------------------------------------
       //  Plug panel — WeChat-style floating panel.
+      //  Fallback for plug panels other than the emoticons and the preview;
+      //  those two are laid out in flow (see the two blocks below).
       //  - Anchored to .atk-input-box (position: relative).
       //  - Direction (above/below the toolbar) is decided by JS via class:
       //      .atk-panel-place-top    → bottom edge sticks to top of .atk-bottom
@@ -282,6 +350,16 @@
             box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45), 0 -2px 8px rgba(0, 0, 0, 0.3);
           }
         }
+      }
+
+      // -----------------------------------------------------------------------
+      //  Emoticon panel — expands in flow INSIDE the bottom area: between the
+      //  textarea and .atk-bottom, so the toolbar buttons sit below it.
+      //  `.atk-emoticon-panel` is toggled from emoticon-panel.ts while the
+      //  emoticons are the visible plug panel, and until their collapse ends.
+      // -----------------------------------------------------------------------
+      & > .atk-plug-panel-wrap.atk-emoticon-panel {
+        @include atk-emoticon-flow;
       }
 
       // -----------------------------------------------------------------------
@@ -526,7 +604,8 @@
     .atk-input-box.atk-focus {
       border-color: var(--atk-editor-focus-color);
 
-      & > .atk-bottom {
+      & > .atk-bottom,
+      & > .atk-plug-panel-wrap.atk-emoticon-panel {
         border-top-color: var(--atk-editor-focus-color);
       }
     }

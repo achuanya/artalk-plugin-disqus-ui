@@ -1,5 +1,9 @@
 import type { Editor } from 'artalk'
 import type { EditorRefs } from './types'
+import {
+  setupEmoticonPanelMotion,
+  type EmoticonPanelTarget,
+} from './emoticon-panel'
 
 export interface PanelController {
   refresh(): void
@@ -11,8 +15,12 @@ const PLACE_BOTTOM_CLASS = 'atk-panel-place-bottom'
 const PREVIEW_PANEL_CLASS = 'atk-editor-plug-preview'
 const PREVIEW_ACTIVE_CLASS = 'atk-preview-panel'
 const PREVIEW_ACTIVE_BOX_CLASS = 'atk-preview-panel-open'
+const EMOTICON_PANEL_CLASS = 'atk-editor-plug-emoticons'
 const SAFE_GAP = 8
 const DEFAULT_PANEL_HEIGHT = 240
+
+/** The plug panel Artalk currently displays inside `.atk-plug-panel-wrap`. */
+type ActivePanel = 'emoticons' | 'preview' | 'other' | null
 
 function warn(message: string, err?: unknown): void {
   if (err !== undefined) console.warn(`[artalk-plugin-disqus-ui] ${message}`, err)
@@ -20,11 +28,13 @@ function warn(message: string, err?: unknown): void {
 }
 
 /**
- * Floating plug panel polyfills:
- * - smart placement above/below the toolbar based on viewport space
+ * Plug panel polyfills:
+ * - emoticon panel expands in flow inside the bottom area, with an
+ *   interruptible expand/collapse motion (see `emoticon-panel.ts`)
+ * - markdown preview flows below the toolbar: `.atk-preview-panel` on the wrap
+ *   (also acts as the CSS `:has()` fallback)
+ * - any other panel floats above/below the toolbar, placed by viewport space
  * - close the emoticon panel after choosing an emoticon
- * - manages `.atk-preview-panel` on the wrap while the markdown preview is
- *   the visible panel (also acts as the CSS `:has()` fallback)
  */
 export function setupPanel(editor: Editor, refs: EditorRefs): PanelController {
   const { $plugPanelWrap, $inputBox, $bottom } = refs
@@ -32,15 +42,21 @@ export function setupPanel(editor: Editor, refs: EditorRefs): PanelController {
   let rafId: number | null = null
   let lastPlacement: 'top' | 'bottom' | null = null
   const panelDisplays = new WeakMap<HTMLElement, string>()
+  const motion = setupEmoticonPanelMotion(refs)
 
   const isPanelDisplayed = (): boolean => $plugPanelWrap.style.display !== 'none'
 
-  const hasActivePreview = (): boolean => {
-    if (!isPanelDisplayed()) return false
-    return Array.from($plugPanelWrap.children).some((el) => {
+  /** Artalk displays exactly one panel at a time inside the wrap. */
+  const getActivePanel = (): ActivePanel => {
+    if (!isPanelDisplayed()) return null
+    for (const el of Array.from($plugPanelWrap.children)) {
       const child = el as HTMLElement
-      return child.classList.contains(PREVIEW_PANEL_CLASS) && child.style.display !== 'none'
-    })
+      if (child.style.display === 'none') continue
+      if (child.classList.contains(EMOTICON_PANEL_CLASS)) return 'emoticons'
+      if (child.classList.contains(PREVIEW_PANEL_CLASS)) return 'preview'
+      return 'other'
+    }
+    return null
   }
 
   const cachePanelDisplays = (): void => {
@@ -50,16 +66,10 @@ export function setupPanel(editor: Editor, refs: EditorRefs): PanelController {
     })
   }
 
-  const updatePreviewClass = (): void => {
-    const active = hasActivePreview()
-    $plugPanelWrap.classList.toggle(PREVIEW_ACTIVE_CLASS, active)
-    $inputBox.classList.toggle(PREVIEW_ACTIVE_BOX_CLASS, active)
-  }
-
-  const isPanelVisible = (): boolean => {
-    if (disposed) return false
-    if (!isPanelDisplayed()) return false
-    return $plugPanelWrap.offsetHeight > 0
+  const updatePreviewClass = (active: ActivePanel): void => {
+    const preview = active === 'preview'
+    $plugPanelWrap.classList.toggle(PREVIEW_ACTIVE_CLASS, preview)
+    $inputBox.classList.toggle(PREVIEW_ACTIVE_BOX_CLASS, preview)
   }
 
   const clearPanelState = (): void => {
@@ -73,6 +83,11 @@ export function setupPanel(editor: Editor, refs: EditorRefs): PanelController {
 
   const updatePlacement = (): void => {
     if (disposed) return
+    // The emoticon panel is laid out in flow; it never floats.
+    if (getActivePanel() === 'emoticons') {
+      clearPanelState()
+      return
+    }
     if (!isPanelDisplayed() || $plugPanelWrap.offsetHeight <= 0) return
 
     const panelHeight = $plugPanelWrap.offsetHeight || DEFAULT_PANEL_HEIGHT
@@ -102,16 +117,48 @@ export function setupPanel(editor: Editor, refs: EditorRefs): PanelController {
     })
   }
 
+  /**
+   * How the emoticon panel motion should read the current DOM state. Artalk
+   * closes a panel by hiding the whole wrap and leaves the panel itself
+   * displayed, so "wrap hidden + panel still displayed" is a plain close.
+   */
+  const getMotionTarget = (active: ActivePanel, rebuilt: boolean): EmoticonPanelTarget => {
+    if (active === 'emoticons') return 'open'
+    // Another panel took over, or the plug UI was rebuilt: nothing left to animate.
+    if (active !== null || rebuilt) return 'reset'
+    const $emoticons = $plugPanelWrap.querySelector<HTMLElement>(
+      `:scope > .${EMOTICON_PANEL_CLASS}`,
+    )
+    return $emoticons && $emoticons.style.display !== 'none' ? 'close' : 'reset'
+  }
+
+  /** Bring layout classes, placement and the emoticon panel motion in line with the DOM. */
+  const syncPanel = (animate: boolean, rebuilt = false): void => {
+    cachePanelDisplays()
+    const active = getActivePanel()
+
+    // The preview class first: while it is present the wrap is laid out as the
+    // preview, and the emoticon motion measures the wrap's in-flow height.
+    updatePreviewClass(active)
+    motion.sync(getMotionTarget(active, rebuilt), animate)
+
+    // The emoticon panel is laid out in flow; it never floats.
+    if (active && active !== 'emoticons') schedulePlacement()
+    else clearPanelState()
+  }
+
   const observer = new MutationObserver((records) => {
     if (disposed) return
 
     let relevant = false
+    let rebuilt = false
     for (const record of records) {
       if (record.target === $plugPanelWrap) {
         // Wrap shown/hidden (style) or direct panel children replaced.
+        if (record.type === 'childList') rebuilt = true
         if (record.type === 'childList' || record.type === 'attributes') {
           relevant = true
-          break
+          continue
         }
         continue
       }
@@ -126,21 +173,16 @@ export function setupPanel(editor: Editor, refs: EditorRefs): PanelController {
         ) {
           panelDisplays.set(target, target.style.display)
           relevant = true
-          break
         }
       }
     }
+    // Scan every record (no early exit): a wrap `childList` record anywhere in
+    // the batch means the plug UI was rebuilt and nothing should be animated.
     if (!relevant) return
 
-    cachePanelDisplays()
-    updatePreviewClass()
-    if (!isPanelDisplayed()) {
-      clearPanelState()
-      return
-    }
-    schedulePlacement()
+    syncPanel(true, rebuilt)
   })
-  // Do not observe `class`: we toggle placement/preview classes ourselves.
+  // Do not observe `class`: the layout/motion classes are toggled by ourselves.
   observer.observe($plugPanelWrap, {
     attributes: true,
     attributeFilter: ['style'],
@@ -170,24 +212,17 @@ export function setupPanel(editor: Editor, refs: EditorRefs): PanelController {
   }
   $plugPanelWrap.addEventListener('click', onClick)
 
-  cachePanelDisplays()
-  updatePreviewClass()
-  if (isPanelVisible()) schedulePlacement()
+  syncPanel(false)
 
   return {
     refresh() {
       if (disposed) return
-      cachePanelDisplays()
-      updatePreviewClass()
-      if (!isPanelDisplayed()) {
-        clearPanelState()
-        return
-      }
-      if (isPanelVisible()) schedulePlacement()
+      syncPanel(false)
     },
     dispose() {
       if (disposed) return
       disposed = true
+      motion.dispose()
       if (rafId !== null) {
         window.cancelAnimationFrame(rafId)
         rafId = null
