@@ -39,9 +39,14 @@ const EASING = 'cubic-bezier(0.4, 0, 0.2, 1)'
  *
  * The panel is laid out in flow above the editor toolbar (`.atk-emoticon-panel`
  * in editor.scss), so its height pushes the toolbar and everything below it
- * down. A single height + opacity animation (collapsed -> expanded) drives
- * both directions: playing it backwards collapses the panel from wherever it
+ * down. A single height animation (collapsed -> expanded) drives both
+ * directions: playing it backwards collapses the panel from wherever it
  * currently is, which keeps interrupted motions continuous.
+ *
+ * Only `height` is animated, never `opacity`: the panel's top divider is part
+ * of the wrap, and fading the wrap would fade that divider while the toolbar
+ * (with its own border-top) slides away, making the line under the textarea
+ * look like it jumps down and back up.
  *
  * Artalk core stays the source of truth: it opens a panel by displaying the
  * wrap and closes it by hiding the wrap inline. The inline style is never
@@ -86,10 +91,7 @@ export function setupEmoticonPanelMotion(refs: EditorRefs): EmoticonPanelMotion 
 
     try {
       const created = $plugPanelWrap.animate(
-        [
-          { height: '0px', opacity: 0 },
-          { height: `${height}px`, opacity: 1 },
-        ],
+        [{ height: '0px' }, { height: `${height}px` }],
         { duration: DURATION, easing: EASING, fill: 'both' },
       )
       created.onfinish = () => {

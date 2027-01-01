@@ -109,12 +109,15 @@ CLAUDE.local.md
 *.prompt-history*
 
 # =====================================================================
-# 5. 环境变量、密钥、证书与本地状态（防 AI 误读或误提交）
+# 5. 环境变量、密钥、证书与本地状态
 # =====================================================================
 .env
 .env.*
 !.env.example
 !.env.template
+!.env.sample
+!*.example
+!*.template
 *.pem
 *.key
 *.p12
@@ -123,14 +126,17 @@ CLAUDE.local.md
 *.keystore
 *.jks
 credentials.json
-secrets.*
-*secret*
+*secrets*.json
+*.secret
 *.tfstate
 *.tfstate.*
 
 # =====================================================================
-# 6. 常见依赖、构建产物、日志与数据库本地文件
+# 6. 构建产物、类型临时目录、日志与本地数据库
 # =====================================================================
+.atk-vite-dts-temp/
+*.tsbuildinfo
+.vite/
 node_modules/
 __pycache__/
 *.py[cod]
@@ -148,4 +154,4 @@ logs/
 *.sqlite
 *.sqlite3
 *.db
-*.local
+.env*.local
