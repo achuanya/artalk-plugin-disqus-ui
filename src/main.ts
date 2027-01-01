@@ -10,6 +10,7 @@ import { applyPlaceholders } from './placeholders'
 import { setupCommentDate, type CommentDateController } from './comment-date'
 import { setupPanel, type PanelController } from './panel'
 import { setupPreviewSync, type PreviewSyncController } from './preview-sync'
+import { setupCommentClosed, type CommentClosedController } from './comment-closed'
 
 const STYLE_ID = 'artalk-plugin-disqus-ui-style'
 
@@ -50,6 +51,7 @@ export const ArtalkDisqusUiPlugin: ArtalkPlugin<ArtalkDisqusUiPluginOptions> = (
   let panel: PanelController | null = null
   let previewSync: PreviewSyncController | null = null
   let commentDate: CommentDateController | null = null
+  let commentClosed: CommentClosedController | null = null
   let disposed = false
 
   const disposeEditorControllers = () => {
@@ -63,6 +65,8 @@ export const ArtalkDisqusUiPlugin: ArtalkPlugin<ArtalkDisqusUiPluginOptions> = (
     panel = null
     previewSync?.dispose()
     previewSync = null
+    commentClosed?.dispose()
+    commentClosed = null
   }
 
   const syncEditorDom = (editor: Editor): EditorRefs | null => {
@@ -83,6 +87,7 @@ export const ArtalkDisqusUiPlugin: ArtalkPlugin<ArtalkDisqusUiPluginOptions> = (
     if (!submitBtn) submitBtn = setupSubmitBtn(ctx, editor, editorRefs)
     if (!panel) panel = setupPanel(editor, editorRefs)
     if (!previewSync) previewSync = setupPreviewSync(ctx, editor, editorRefs)
+    if (!commentClosed) commentClosed = setupCommentClosed(ctx, editorRefs)
   }
 
   const onMounted = () => {
@@ -101,6 +106,7 @@ export const ArtalkDisqusUiPlugin: ArtalkPlugin<ArtalkDisqusUiPluginOptions> = (
 
     setupEditorFeatures(editor, editorRefs)
     applyPlaceholders(editorRefs, options)
+    commentClosed?.refresh()
   }
 
   const onUpdated = () => {
@@ -120,6 +126,7 @@ export const ArtalkDisqusUiPlugin: ArtalkPlugin<ArtalkDisqusUiPluginOptions> = (
     submitBtn?.apply()
     panel?.refresh()
     previewSync?.onUpdated()
+    commentClosed?.refresh()
   }
 
   const onUnmounted = () => {
