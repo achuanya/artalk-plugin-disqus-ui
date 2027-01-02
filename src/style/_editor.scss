@@ -1,0 +1,283 @@
+@use './variables' as *;
+
+.artalk {
+  // ===========================================================================
+  //  Editor — iDisqus-style comment box
+  //  Layout: [ avatar ] [ form( input-box + guest fields ) ]
+  // ===========================================================================
+
+  .atk-main-editor {
+    // Residual overrides for upstream .atk-main-editor
+    position: relative;
+    overflow: visible;
+    border-radius: 0;
+
+    // Align with .atk-comment (which uses padding: 10px) so the editor avatar
+    // sits on the exact same vertical line as the comment-list avatars.
+    display: flex;
+    flex-direction: row;
+    align-items: flex-start;
+    box-sizing: border-box;
+    padding: 0 10px;
+    margin-bottom: 20px;
+    background: transparent;
+    border: none;
+
+    @media only screen and (max-width: $breakpoint-sm) {
+      margin-bottom: 14px;
+    }
+
+    &.editor-traveling {
+      margin-top: 5px;
+      margin-bottom: 20px;
+
+      & > .atk-editor-avatar {
+        width: 36px;
+        height: 36px;
+        margin-right: 8px;
+
+        .atk-editor-avatar-img {
+          width: 36px;
+          height: 36px;
+        }
+      }
+
+      & > .atk-editor-form {
+        width: calc(100% - 44px);
+      }
+
+      @media only screen and (max-width: $breakpoint-md) {
+        & > .atk-editor-form {
+          width: 100%;
+        }
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    //  Left: avatar
+    // -------------------------------------------------------------------------
+    & > .atk-editor-avatar {
+      flex: none;
+      width: 48px;
+      height: 48px;
+      margin-right: 12px;
+
+      .atk-editor-avatar-img {
+        width: 50px;
+        height: 50px;
+
+        // Upstream `.artalk img { max-width: 100% }` would clamp the 50px
+        // image to the 48px avatar container.
+        max-width: none;
+        border-radius: 3px;
+        background: var(--at-color-bg-grey);
+        object-fit: cover;
+        display: block;
+      }
+
+      @media only screen and (max-width: $breakpoint-sm) {
+        width: 36px;
+        height: 36px;
+        margin-right: 8px;
+
+        .atk-editor-avatar-img {
+          width: 36px;
+          height: 36px;
+        }
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    //  Right: form body (vertical flex)
+    // -------------------------------------------------------------------------
+    & > .atk-editor-form {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      width: calc(100% - 60px);
+
+      @media only screen and (max-width: $breakpoint-sm) {
+        width: calc(100% - 44px);
+      }
+    }
+
+    // Below 820px: hide the avatar and let the form fill the whole row
+    @media only screen and (max-width: $breakpoint-md) {
+      & > .atk-editor-avatar {
+        display: none;
+      }
+
+      & > .atk-editor-form {
+        width: 100%;
+
+        // The collapsed guest fields use margin-top: -40px, which would shrink
+        // this flex-column's height. Without the avatar holding the row open,
+        // floor the height to the collapsed input box so the next comment
+        // doesn't overlap it.
+        min-height: 50px;
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    //  Input box (textarea + plug panel + actions bar)
+    // -------------------------------------------------------------------------
+    .atk-input-box {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      box-sizing: border-box;
+      width: 100%;
+
+      // Collapsed total height equals the 50px avatar (44px content + 2*2px border)
+      height: 50px;
+      background: var(--at-color-bg);
+      border: 2px solid var(--at-color-border);
+      border-radius: $block-radius;
+
+      // overflow stays visible so the floating plug panel can escape the box;
+      // .atk-textarea-wrap / .atk-bottom carry their own corner-radius to keep
+      // the rounded look intact.
+      overflow: visible;
+      transition:
+        height $transition-duration ease-in-out,
+        border-color $transition-duration ease-in-out;
+
+      & > .atk-textarea-wrap {
+        position: relative;
+        border-top-left-radius: calc($block-radius - 2px);
+        border-top-right-radius: calc($block-radius - 2px);
+        overflow: hidden;
+
+        & > .atk-textarea {
+          display: block;
+          box-sizing: border-box;
+          overflow: hidden;
+          width: 100%;
+
+          // Collapsed: single visual line, vertically centered via line-height,
+          // padding kept on the sides so caret never touches the border.
+          height: 44px;
+          min-height: 0;
+          margin: 0;
+          padding: 0 14px;
+          color: var(--at-color-font);
+          font-size: 15px;
+          line-height: 44px;
+          background-color: var(--at-color-bg);
+          border: none;
+          border-radius: $block-radius;
+          resize: none;
+          overflow-wrap: break-word;
+          outline: none;
+          transition:
+            height $transition-duration ease-in-out,
+            min-height $transition-duration ease-in-out,
+            line-height $transition-duration ease-in-out,
+            padding $transition-duration ease-in-out,
+            font-size $transition-duration ease-in-out;
+        }
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    //  Guest fields (name / email / link) — folded above, slides out on editing
+    // -------------------------------------------------------------------------
+    & > .atk-editor-form > .atk-editor-guest {
+      display: flex;
+      flex-flow: row wrap;
+      gap: 8px;
+      height: 0;
+      margin-top: -40px;
+      opacity: 0;
+      overflow: hidden;
+      transition:
+        height 0.5s 0.2s,
+        margin-top 0.5s 0.2s,
+        opacity 0.5s 0.2s;
+
+      input {
+        flex: 1 1 auto;
+        width: 30px;
+        min-width: 0;
+        height: 34px;
+        padding: 0 10px;
+        color: var(--at-color-font);
+        font-size: 14px;
+        line-height: 34px;
+        background: var(--at-color-bg);
+        border: 2px solid var(--at-color-border);
+        border-radius: calc($block-radius / 2);
+        outline: none;
+        transition: border-color $transition-duration linear;
+
+        &:focus {
+          border-color: var(--atk-editor-focus-color);
+        }
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    //  State machine
+    // -------------------------------------------------------------------------
+
+    // .atk-focus — border highlight (textarea focused). Only the focused
+    // state should highlight; .atk-editing stays sticky for the expanded
+    // layout but must not keep the border lit after blur.
+    .atk-input-box.atk-focus {
+      border-color: var(--atk-editor-focus-color);
+
+      & > .atk-bottom {
+        border-top-color: var(--atk-editor-focus-color);
+      }
+
+      & > .atk-plug-panel-wrap.atk-emoticon-panel {
+        --atk-emoticon-divider-color: var(--atk-editor-focus-color);
+      }
+    }
+
+    // .atk-editing — expanded edit state
+    .atk-input-box.atk-editing {
+      // Grow back to a comfortable multi-line height when editing.
+      height: auto;
+
+      & > .atk-textarea-wrap > .atk-textarea {
+        height: auto;
+        min-height: 74px;
+        padding: 10px 14px;
+        line-height: 1.5;
+      }
+
+      & > .atk-bottom {
+        height: $toolbar-height;
+        padding: 3px 5px;
+        opacity: 1;
+        visibility: visible;
+        border-top: 2px solid var(--at-color-border);
+      }
+
+      &.atk-focus > .atk-bottom {
+        border-top-color: var(--atk-editor-focus-color);
+      }
+
+      // Reveal guest fields with negative-margin fold-out.
+      & + .atk-editor-guest {
+        height: auto;
+        margin-top: 10px;
+        opacity: 1;
+        overflow: visible;
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    //  Notify
+    // -------------------------------------------------------------------------
+    & > .atk-editor-form > .atk-notify-wrap {
+      z-index: 3;
+      position: absolute;
+      right: -2px;
+      bottom: 40px;
+      width: 225px;
+      opacity: 0.83;
+    }
+  }
+}

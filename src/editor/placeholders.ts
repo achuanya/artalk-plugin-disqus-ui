@@ -1,4 +1,5 @@
-import type { ArtalkDisqusUiPluginOptions, EditorRefs } from './types'
+import type { ArtalkDisqusUiPluginOptions } from '../options'
+import type { EditorRefs } from '../shared/types'
 
 const DEFAULT_PLACEHOLDERS = {
   name: '名字（必填）',
@@ -11,10 +12,7 @@ const DEFAULT_PLACEHOLDERS = {
  * fields. Replayed on `mounted` and `updated` because the built-in HeaderUser
  * plugin resets placeholders when editor plugins are rebuilt.
  */
-export function applyPlaceholders(
-  refs: EditorRefs,
-  options?: ArtalkDisqusUiPluginOptions,
-): void {
+export function applyPlaceholders(refs: EditorRefs, options?: ArtalkDisqusUiPluginOptions): void {
   const placeholders = options?.placeholders ?? {}
   const name = placeholders.name ?? DEFAULT_PLACEHOLDERS.name
   const email = placeholders.email ?? DEFAULT_PLACEHOLDERS.email

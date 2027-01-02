@@ -4,7 +4,8 @@ import { ViteArtalkPluginKit } from '@artalk/plugin-kit'
 export default defineConfig({
   plugins: [
     ViteArtalkPluginKit({
-      // 调试页 Artalk.init 参数，按本地后端修改
+      // Artalk.init options for the built-in debug page; point them at your
+      // local Artalk backend when needed.
       artalkInitOptions: {
         pageKey: '/',
         server: 'http://localhost:23366',

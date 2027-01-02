@@ -1,5 +1,3 @@
-@use './variables' as *;
-
 .artalk {
   .atk-comment > .atk-main {
     & > .atk-header {
@@ -12,14 +10,14 @@
           font-size: 16px;
         }
 
-        &.atk-reply-at > .atk-arrow:before {
+        &.atk-reply-at > .atk-arrow::before {
           border-bottom-color: var(--at-color-meta);
         }
       }
     }
 
     & > .atk-footer .atk-actions {
-      & > span:not(:last-child):not(.atk-hide) {
+      & > span:not(:last-child, .atk-hide) {
         margin-right: 6px;
       }
 

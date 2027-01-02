@@ -1,15 +1,8 @@
 import type { Editor } from 'artalk'
 
-export interface ArtalkDisqusUiPluginOptions {
-  placeholders?: {
-    name?: string
-    email?: string
-    link?: string
-  }
-}
-
 export type EditorUI = ReturnType<Editor['getUI']>
 
+/** Stable references to the editor DOM nodes rearranged by `ensureEditorDom`. */
 export interface EditorRefs {
   $el: HTMLElement
   $avatar: HTMLElement

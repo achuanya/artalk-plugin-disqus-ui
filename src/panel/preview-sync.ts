@@ -1,19 +1,22 @@
 import type { Context, Editor } from 'artalk'
-import type { EditorRefs } from './types'
-
-export interface PreviewSyncController {
-  onUpdated(): void
-  dispose(): void
-}
+import type { PluginController } from '../shared/controller'
+import { warn } from '../shared/logger'
+import type { EditorRefs } from '../shared/types'
 
 interface AdaptivePlugin {
   adaptiveHeightByContent?: (...args: unknown[]) => unknown
 }
 
-function warn(message: string, err?: unknown): void {
-  if (err !== undefined) console.warn(`[artalk-plugin-disqus-ui] ${message}`, err)
-  else console.warn(`[artalk-plugin-disqus-ui] ${message}`)
+interface AdaptivePatch {
+  original: (...args: unknown[]) => unknown
+  wrapped: (...args: unknown[]) => unknown
 }
+
+/**
+ * Patches are tracked module-wide so a plugin instance is never wrapped twice,
+ * even if a controller is torn down and rebuilt while a wrap is still active.
+ */
+const adaptivePatches = new WeakMap<object, AdaptivePatch>()
 
 /**
  * P2 best-effort preview height sync:
@@ -21,13 +24,10 @@ function warn(message: string, err?: unknown): void {
  * - MutationObserver on the preview panel content / display
  * - image load/error listeners inside preview
  * - wraps the built-in Textarea plugin's adaptiveHeightByContent() to disable
- *   the CSS height transition while measuring (duck typing, no internal import)
+ *   the CSS height transition while measuring (duck typing, no internal import).
+ *   The wrapper is removed again on `dispose`.
  */
-export function setupPreviewSync(
-  ctx: Context,
-  editor: Editor,
-  refs: EditorRefs,
-): PreviewSyncController {
+export function setupPreviewSync(ctx: Context, editor: Editor, refs: EditorRefs): PluginController {
   const { $plugPanelWrap, $textarea } = refs
   const warnedKeys = new Set<string>()
   const warnOnce = (key: string, message: string, err?: unknown) => {
@@ -45,7 +45,7 @@ export function setupPreviewSync(
   let wrapObserver: MutationObserver | null = null
   let resizeObserver: ResizeObserver | null = null
   const imageCleanups = new Map<HTMLImageElement, () => void>()
-  const patchedPlugins = new WeakSet<object>()
+  const patchedHere: object[] = []
 
   const getPreviewElement = (): HTMLElement | null => {
     for (const child of Array.from($plugPanelWrap.children)) {
@@ -65,7 +65,7 @@ export function setupPreviewSync(
     return true
   }
 
-  function scanImages(): void {
+  const scanImages = (): void => {
     if (!currentPreview || disposed) return
     const imgs = currentPreview.querySelectorAll<HTMLImageElement>('img')
     imgs.forEach((img) => {
@@ -86,12 +86,12 @@ export function setupPreviewSync(
     })
   }
 
-  function clearImageListeners(): void {
+  const clearImageListeners = (): void => {
     imageCleanups.forEach((cleanup) => cleanup())
     imageCleanups.clear()
   }
 
-  function refreshPreviewTarget(): void {
+  const refreshPreviewTarget = (): void => {
     if (disposed) return
     const next = getPreviewElement()
     if (next === currentPreview) return
@@ -111,7 +111,7 @@ export function setupPreviewSync(
     scanImages()
   }
 
-  function syncHeight(): void {
+  const syncHeight = (): void => {
     if (disposed) return
     if (!isPreviewVisible() || !currentPreview) return
     const preview = currentPreview
@@ -127,7 +127,7 @@ export function setupPreviewSync(
     }
   }
 
-  function scheduleSync(): void {
+  const scheduleSync = (): void => {
     if (disposed || rafId !== null) return
     rafId = window.requestAnimationFrame(() => {
       rafId = null
@@ -150,7 +150,7 @@ export function setupPreviewSync(
     }
   }
 
-  function patchAdaptiveHeight(): void {
+  const patchAdaptiveHeight = (): void => {
     if (disposed) return
     const plugins = getPlugins()
     let candidates = 0
@@ -159,8 +159,8 @@ export function setupPreviewSync(
       const candidate = plug as AdaptivePlugin
       if (typeof candidate.adaptiveHeightByContent !== 'function') continue
       candidates++
-      if (patchedPlugins.has(plug)) continue
-      const original = candidate.adaptiveHeightByContent as (...args: unknown[]) => unknown
+      if (adaptivePatches.has(plug)) continue
+      const original = candidate.adaptiveHeightByContent
       const wrapped = function (this: unknown, ...args: unknown[]): unknown {
         const prevTransition = $textarea.style.transition
         $textarea.style.transition = 'none'
@@ -179,7 +179,8 @@ export function setupPreviewSync(
         return result
       }
       candidate.adaptiveHeightByContent = wrapped
-      patchedPlugins.add(plug)
+      adaptivePatches.set(plug, { original, wrapped })
+      patchedHere.push(plug)
     }
     if (candidates === 0) {
       warnOnce(
@@ -189,7 +190,19 @@ export function setupPreviewSync(
     }
   }
 
-  const onUpdated = () => {
+  const unpatchAdaptiveHeight = (): void => {
+    for (const plug of patchedHere) {
+      const patch = adaptivePatches.get(plug)
+      const candidate = plug as AdaptivePlugin
+      if (patch && candidate.adaptiveHeightByContent === patch.wrapped) {
+        candidate.adaptiveHeightByContent = patch.original
+      }
+      adaptivePatches.delete(plug)
+    }
+    patchedHere.length = 0
+  }
+
+  const refresh = (): void => {
     if (disposed) return
     if (repatchTimer !== null) window.clearTimeout(repatchTimer)
     repatchTimer = window.setTimeout(() => {
@@ -254,7 +267,7 @@ export function setupPreviewSync(
   if (isPreviewVisible()) scheduleSync()
 
   return {
-    onUpdated,
+    refresh,
     dispose() {
       if (disposed) return
       disposed = true
@@ -270,6 +283,7 @@ export function setupPreviewSync(
       wrapObserver?.disconnect()
       resizeObserver?.disconnect()
       clearImageListeners()
+      unpatchAdaptiveHeight()
       contentObserver = null
       wrapObserver = null
       resizeObserver = null

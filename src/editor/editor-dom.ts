@@ -1,9 +1,6 @@
 import type { Editor } from 'artalk'
-import type { EditorRefs, EditorUI } from './types'
-
-function warn(message: string): void {
-  console.warn(`[artalk-plugin-disqus-ui] ${message}`)
-}
+import { warn } from '../shared/logger'
+import type { EditorRefs, EditorUI } from '../shared/types'
 
 function createDiv(className: string): HTMLDivElement {
   const el = document.createElement('div')
@@ -68,7 +65,8 @@ export function ensureEditorDom(editor: Editor): EditorRefs | null {
 
   let $form = $el.querySelector<HTMLElement>(':scope > .atk-editor-form')
   let $avatar = $el.querySelector<HTMLElement>(':scope > .atk-editor-avatar')
-  let $avatarImg = $avatar?.querySelector<HTMLImageElement>(':scope > .atk-editor-avatar-img') ?? null
+  let $avatarImg =
+    $avatar?.querySelector<HTMLImageElement>(':scope > .atk-editor-avatar-img') ?? null
   let $inputBox = $form?.querySelector<HTMLElement>(':scope > .atk-input-box') ?? null
 
   if (!$avatar) {

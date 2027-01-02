@@ -1,157 +1,30 @@
-# =====================================================================
-# 1. 通用 IDE / 编辑器与操作系统残留
-# =====================================================================
-.vscode/
-.vscode-test/
-.idea/
-*.swp
-*.swo
-*~
-.DS_Store
-Thumbs.db
-Desktop.ini
+# Dependencies
+node_modules/
 
-# =====================================================================
-# 2. 中国厂商 AI 工具 / IDE / Agent 工作区残留
-# =====================================================================
-# WorkBuddy / 各类本地 Agent 工作台缓存
-.workbuddy-ai/
-.workbuddy/
-workbuddy-cache/
-
-# 字节系 Trae / Coze 相关本地目录
-.trae/
-.trae-cn/
-
-# 阿里系 Lingma / 通义灵码 / Qoder
-.lingma/
-.qoder/
-
-# 腾讯系 CodeBuddy / 工蜂 AI
-.codebuddy/
-
-# 百度系 Comate
-.comate/
-
-# 智谱 / 讯飞 / 商汤 / 月之暗面等常见本地配置或缓存
-.zhipu/
-.iflycode/
-.sensetime/
-.kimi/
-
-# =====================================================================
-# 3. 美国厂商 AI 工具 / CLI / Agent 残留
-# =====================================================================
-# Anthropic Claude Code
-.claude/
-.claude-plugin/
-.mcp.json.local
-# 如需保留团队共享的 CLAUDE.md，可注释掉下一行
-CLAUDE.local.md
-
-# Cursor
-.cursor/
-.cursorignore
-.cursorindexingignore
-
-# Windsurf / Codeium
-.windsurf/
-.windsurfrules.local
-.codeium/
-
-# GitHub Copilot / VS Code AI 扩展缓存
-.copilot/
-.github/copilot-worktrees/
-
-# Google Gemini CLI / IDX / Antigravity 相关本地目录
-.gemini/
-.idx/
-.antigravity/
-
-# Amazon Q / Kiro / Augment / Sourcegraph Cody
-.amazonq/
-.kiro/
-.augment/
-.cody/
-
-# Replit / Bolt / Lovable 本地运行态
-.replit
-.replit.nix
-.bolt/
-
-# =====================================================================
-# 4. 欧洲 / 其他国家与开源社区 AI 工具残留
-# =====================================================================
-# JetBrains AI / Junie（捷克）
-.junie/
-
-# Continue / Cline / Roo Code / Kilo Code / OpenCode / Aider
-.continue/
-.cline/
-.roo/
-.kilocode/
-.opencode/
-.aider*
-*.aider*
-
-# Tabnine（以色列） / Supermaven / Goose / OpenHands
-.tabnine*
-.supermaven/
-.goose/
-.openhands/
-
-# 通用 Agent / 提示词草稿与上下文转储
-.ai/
-.agents/
-.agent/
-.prompts/
-*.context.md
-*.prompt-history*
-
-# =====================================================================
-# 5. 环境变量、密钥、证书与本地状态
-# =====================================================================
-.env
-.env.*
-!.env.example
-!.env.template
-!.env.sample
-!*.example
-!*.template
-*.pem
-*.key
-*.p12
-*.pfx
-*.crt
-*.keystore
-*.jks
-credentials.json
-*secrets*.json
-*.secret
-*.tfstate
-*.tfstate.*
-
-# =====================================================================
-# 6. 构建产物、类型临时目录、日志与本地数据库
-# =====================================================================
+# Build output
+dist/
 .atk-vite-dts-temp/
 *.tsbuildinfo
 .vite/
-node_modules/
-__pycache__/
-*.py[cod]
-.venv/
-venv/
-target/
-dist/
-build/
-out/
-.next/
-.nuxt/
 coverage/
+
+# Logs
 *.log
 logs/
-*.sqlite
-*.sqlite3
-*.db
-.env*.local
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# Editor / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+*~
+*.swp
+*.swo
+
+# Local tooling state
+.workbuddy-ai/

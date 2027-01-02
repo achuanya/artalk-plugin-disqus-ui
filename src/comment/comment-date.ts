@@ -1,17 +1,9 @@
 import type { Context } from 'artalk'
+import type { PluginController } from '../shared/controller'
+import { warn } from '../shared/logger'
 
 interface CommentNodeLike {
   getEl(): HTMLElement
-}
-
-export interface CommentDateController {
-  scan(): void
-  dispose(): void
-}
-
-function warn(message: string, err?: unknown): void {
-  if (err !== undefined) console.warn(`[artalk-plugin-disqus-ui] ${message}`, err)
-  else console.warn(`[artalk-plugin-disqus-ui] ${message}`)
 }
 
 /**
@@ -19,10 +11,7 @@ function warn(message: string, err?: unknown): void {
  * Idempotent: comment re-renders trigger `comment-rendered` again and we always
  * query the node's latest element instead of caching old DOM references.
  */
-function decorateComment(
-  node: CommentNodeLike,
-  warnedEls: WeakSet<HTMLElement>,
-): void {
+function decorateComment(node: CommentNodeLike, warnedEls: WeakSet<HTMLElement>): void {
   let $el: HTMLElement
   try {
     $el = node.getEl()
@@ -55,10 +44,10 @@ function decorateComment(
   }
 }
 
-export function setupCommentDate(ctx: Context): CommentDateController {
+export function setupCommentDate(ctx: Context): PluginController {
   const warnedEls = new WeakSet<HTMLElement>()
 
-  function scan(): void {
+  const refresh = (): void => {
     try {
       ctx.getCommentNodes().forEach((node) => decorateComment(node, warnedEls))
     } catch (err) {
@@ -67,13 +56,13 @@ export function setupCommentDate(ctx: Context): CommentDateController {
   }
 
   const onRendered = (node: CommentNodeLike) => decorateComment(node, warnedEls)
-  const onListLoaded = () => scan()
+  const onListLoaded = () => refresh()
 
   ctx.on('comment-rendered', onRendered)
   ctx.on('list-loaded', onListLoaded)
 
   return {
-    scan,
+    refresh,
     dispose() {
       ctx.off('comment-rendered', onRendered)
       ctx.off('list-loaded', onListLoaded)
