@@ -8,3 +8,13 @@ $panel-max-height: 60vh;
 $transition-duration: 0.2s;
 $breakpoint-sm: 768px;
 $breakpoint-md: 820px;
+
+// Notify/toast stack. Keep `$notify-gap` and `$notify-safe-margin` in sync with
+// the constants in src/editor/notify.ts.
+$notify-width: 225px;
+$notify-gap: 8px;
+$notify-safe-margin: 8px;
+
+// Above the floating plug panel (2000) and editor loading layer (4), below
+// Artalk's global layers (99998+).
+$notify-z-index: 2100;

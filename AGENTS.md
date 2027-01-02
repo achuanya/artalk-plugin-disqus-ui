@@ -41,6 +41,7 @@ src/
 ├── editor/              # editor-area features (one file per feature)
 │   ├── editor-dom.ts    # idempotent DOM rearrangement (moves nodes only)
 │   ├── focus.ts         # .atk-focus / .atk-editing state machine
+│   ├── notify.ts        # adaptive notify stack placement + visible bounds
 │   ├── avatar.ts        # Gravatar avatar bound to the email input
 │   ├── submit-btn.ts    # paper-plane icon / sendBtn text / edit-state restore
 │   ├── placeholders.ts  # default Chinese placeholders + option overrides
@@ -56,7 +57,9 @@ src/
 └── style/               # SCSS entry + partials (see index.scss for cascade order)
 tests/
 ├── sha256.test.ts       # SHA-256 test vectors (sync + async + fallback)
-└── editor-dom.test.ts   # editor DOM rearrangement (jsdom)
+├── avatar.test.ts       # empty-email default avatar + email switching
+├── editor-dom.test.ts   # editor DOM rearrangement (jsdom)
+└── notify.test.ts       # notify placement math + controller lifecycle (jsdom)
 ```
 
 **Dependency direction** (MUST hold):

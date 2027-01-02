@@ -1,0 +1,160 @@
+@use './variables' as *;
+
+.artalk {
+  .atk-main-editor {
+    // -------------------------------------------------------------------------
+    //  Notify / toast stack
+    //  Artalk appends `.atk-notify` nodes into `.atk-notify-wrap` and removes
+    //  them after 3s (or on click). The wrap is anchored to `.atk-editor-form`,
+    //  whose top edge is the input box top regardless of the folded guest
+    //  fields, so the default position sits just above the comment box.
+    //  `notify.ts` adds `.atk-notify-placed` + `--atk-notify-top` once a toast
+    //  exists to flip below the editor or clamp inside the viewport when there
+    //  is not enough room above. The CSS fallback below keeps the tag above the
+    //  box even if the controller has not measured yet.
+    // -------------------------------------------------------------------------
+    & > .atk-editor-form > .atk-notify-wrap {
+      position: absolute;
+      inset: auto 0 calc(100% + #{$notify-gap}) auto;
+      z-index: $notify-z-index;
+      display: flex;
+      flex-direction: column;
+      width: $notify-width;
+      max-width: 100%;
+      opacity: 1;
+
+      // Let clicks pass through the empty space around the stack; each toast
+      // re-enables pointer events to stay click-to-dismiss.
+      pointer-events: none;
+
+      &.atk-notify-placed {
+        top: var(--atk-notify-top, auto);
+        bottom: auto;
+      }
+
+      // Narrow screens: center the stack on the input box and shrink with it.
+      @media only screen and (max-width: $breakpoint-sm) {
+        right: auto;
+        left: 50%;
+        transform: translateX(-50%);
+      }
+
+      .atk-notify {
+        // Default to the info palette; `notify.ts` maps Artalk's inline level
+        // color to `data-atk-notify-level` and the matching token set below.
+        --atk-notify-bg: var(--atk-notify-info-bg);
+        --atk-notify-border: var(--atk-notify-info-border);
+        --atk-notify-font: var(--atk-notify-info-font);
+        --atk-notify-accent: var(--atk-notify-info-accent);
+
+        box-sizing: border-box;
+        max-width: 100%;
+        padding: 5px 10px 5px 12px;
+        color: var(--atk-notify-font);
+        font-size: $font-size;
+        line-height: 1.45;
+        overflow-wrap: anywhere;
+
+        // Artalk core writes an inline background-color for each level; the
+        // theme tokens must win so light/dark cards stay consistent.
+        background-color: var(--atk-notify-bg) !important;
+        border: 1px solid var(--atk-notify-border);
+        border-left: 3px solid var(--atk-notify-accent);
+        border-radius: calc($block-radius / 2);
+        box-shadow: var(--atk-notify-shadow);
+        pointer-events: auto;
+        transition:
+          filter $transition-duration ease-in-out,
+          background-color $transition-duration ease-in-out,
+          border-color $transition-duration ease-in-out,
+          color $transition-duration ease-in-out;
+
+        &[data-atk-notify-level='s'] {
+          --atk-notify-bg: var(--atk-notify-success-bg);
+          --atk-notify-border: var(--atk-notify-success-border);
+          --atk-notify-font: var(--atk-notify-success-font);
+          --atk-notify-accent: var(--atk-notify-success-accent);
+        }
+
+        &[data-atk-notify-level='w'] {
+          --atk-notify-bg: var(--atk-notify-warning-bg);
+          --atk-notify-border: var(--atk-notify-warning-border);
+          --atk-notify-font: var(--atk-notify-warning-font);
+          --atk-notify-accent: var(--atk-notify-warning-accent);
+        }
+
+        &[data-atk-notify-level='e'] {
+          --atk-notify-bg: var(--atk-notify-error-bg);
+          --atk-notify-border: var(--atk-notify-error-border);
+          --atk-notify-font: var(--atk-notify-error-font);
+          --atk-notify-accent: var(--atk-notify-error-accent);
+        }
+
+        &[data-atk-notify-level='i'] {
+          --atk-notify-bg: var(--atk-notify-info-bg);
+          --atk-notify-border: var(--atk-notify-info-border);
+          --atk-notify-font: var(--atk-notify-info-font);
+          --atk-notify-accent: var(--atk-notify-info-accent);
+        }
+
+        &:hover {
+          filter: brightness(0.96);
+        }
+
+        &:not(:last-child) {
+          margin-bottom: 3px;
+        }
+
+        .atk-notify-content {
+          // Upstream forces white text on the content span; inherit the
+          // theme-aware semantic color from the toast surface instead.
+          display: block;
+          color: inherit;
+        }
+
+        &.atk-fade-in {
+          animation: 0.22s cubic-bezier(0.16, 1, 0.3, 1) both atk-notify-in;
+        }
+
+        // Artalk removes the node 200ms after adding `.atk-fade-out`; keep the
+        // exit animation shorter than that so it never snaps away mid-fade.
+        &.atk-fade-out {
+          animation: 0.16s ease-in both atk-notify-out;
+        }
+      }
+    }
+  }
+}
+
+@keyframes atk-notify-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes atk-notify-out {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  to {
+    opacity: 0;
+    transform: translateY(-2px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .artalk .atk-main-editor > .atk-editor-form > .atk-notify-wrap .atk-notify {
+    &.atk-fade-in,
+    &.atk-fade-out {
+      animation-duration: 0.01ms;
+    }
+  }
+}

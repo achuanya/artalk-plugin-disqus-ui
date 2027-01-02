@@ -20,6 +20,25 @@
   --at-color-green: #4caf50;
   --at-color-gradient: linear-gradient(180deg, transparent, rgb(255 255 255));
   --atk-editor-focus-color: #c2c6cc;
+
+  // Notify/toast semantic colors, tuned to sit on the light comment-box card.
+  --atk-notify-info-bg: rgb(46 169 223 / 9%);
+  --atk-notify-info-border: rgb(46 169 223 / 26%);
+  --atk-notify-info-font: #1b6f96;
+  --atk-notify-info-accent: #2ea9df;
+  --atk-notify-success-bg: rgb(76 175 80 / 10%);
+  --atk-notify-success-border: rgb(76 175 80 / 26%);
+  --atk-notify-success-font: #2e6b32;
+  --atk-notify-success-accent: #4caf50;
+  --atk-notify-warning-bg: rgb(255 124 55 / 10%);
+  --atk-notify-warning-border: rgb(255 124 55 / 28%);
+  --atk-notify-warning-font: #9a4a1c;
+  --atk-notify-warning-accent: #ff7c37;
+  --atk-notify-error-bg: rgb(255 86 82 / 9%);
+  --atk-notify-error-border: rgb(255 86 82 / 26%);
+  --atk-notify-error-font: #b32622;
+  --atk-notify-error-accent: #ff5652;
+  --atk-notify-shadow: 0 4px 12px rgb(0 0 0 / 12%);
 }
 
 :root .artalk.atk-dark-mode,
@@ -44,4 +63,23 @@
   --at-color-green: #4caf50;
   --at-color-gradient: linear-gradient(180deg, transparent, rgb(30 34 36 / 100%));
   --atk-editor-focus-color: #637488;
+
+  // Notify/toast semantic colors, tuned to sit on the dark comment-box card.
+  --atk-notify-info-bg: rgb(46 169 223 / 16%);
+  --atk-notify-info-border: rgb(46 169 223 / 36%);
+  --atk-notify-info-font: #8fd4f2;
+  --atk-notify-info-accent: #4fb8e6;
+  --atk-notify-success-bg: rgb(76 175 80 / 16%);
+  --atk-notify-success-border: rgb(76 175 80 / 36%);
+  --atk-notify-success-font: #9bd69e;
+  --atk-notify-success-accent: #6ec072;
+  --atk-notify-warning-bg: rgb(255 124 55 / 16%);
+  --atk-notify-warning-border: rgb(255 124 55 / 38%);
+  --atk-notify-warning-font: #ffb58a;
+  --atk-notify-warning-accent: #ff9a66;
+  --atk-notify-error-bg: rgb(255 86 82 / 16%);
+  --atk-notify-error-border: rgb(255 86 82 / 36%);
+  --atk-notify-error-font: #ff9c99;
+  --atk-notify-error-accent: #ff7b78;
+  --atk-notify-shadow: 0 4px 14px rgb(0 0 0 / 42%);
 }

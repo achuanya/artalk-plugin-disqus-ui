@@ -9,6 +9,7 @@ import type { PluginController } from './shared/controller'
 import { warn } from './shared/logger'
 import type { EditorRefs } from './shared/types'
 import { setupFocus } from './editor/focus'
+import { setupNotify } from './editor/notify'
 import { setupAvatar } from './editor/avatar'
 import { ensureEditorDom } from './editor/editor-dom'
 import { setupSubmitBtn } from './editor/submit-btn'
@@ -78,6 +79,7 @@ export const ArtalkDisqusUiPlugin: ArtalkPlugin<ArtalkDisqusUiPluginOptions> = (
     if (editorControllers.length > 0) return
     editorControllers = [
       setupFocus(editorRefs),
+      setupNotify(editorRefs),
       setupAvatar(ctx, editorRefs),
       setupSubmitBtn(ctx, editor, editorRefs),
       setupPanel(editor, editorRefs),

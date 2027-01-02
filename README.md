@@ -22,6 +22,10 @@ The visual design originates from commit
 - **Comment-list polish**: date moved into the footer actions bar followed by
   a `·` dot, larger nick/header typography, smaller action buttons, 25px
   inline emoticon images and the fork's light/dark color tokens.
+- **Adaptive notifications**: Artalk's popup notices anchor above the comment
+  box, flip below the editor when the viewport or a clipping ancestor leaves no
+  room, clamp inside the visible bounds, center on narrow screens and stay
+  above the floating plug panel.
 - **Responsive**: avatar shrinks to 36px under 768px and is hidden under
   820px, where the form fills the row.
 
@@ -113,6 +117,39 @@ Defaults match the fork:
 Placeholders are re-applied on `updated`, so locale changes that rebuild the
 built-in header plugins do not overwrite them.
 
+## Notifications
+
+Artalk core renders popup notices (`editor.showNotify()` / `ctx.editorShowNotify()`)
+into `.atk-notify-wrap`; the plugin only styles and positions them, it does not
+add new triggers. Built-in notices in `artalk@2.11.0` (zh-CN defaults):
+
+| Level | Color     | Message                             | Trigger                                                                 |
+| ----- | --------- | ----------------------------------- | ----------------------------------------------------------------------- |
+| `i`   | `#2ebcfc` | `内容已自动恢复` (`restoredMsg`)     | LocalStorage plugin restores a non-empty draft on editor mount          |
+| `w`   | `#ffc721` | `填入你的名字邮箱才能上传哦` (`uploadLoginMsg`) | Upload plugin: select/drop/paste an image without name + email |
+| `e`   | `#ff6f6c` | `上传失败: <message>` (`uploadFail`) | Upload plugin: upload request or custom uploader fails                 |
+| `w`   | `#ffc721` | `图片上传中，请稍后再发送。` (`uploadPending`) | Submit plugin: send clicked while image uploads are pending |
+| `e`   | `#ff6f6c` | `评论失败: <message>` (`commentFail`) | Submit plugin: comment submission fails                               |
+| `e`   | `#ff6f6c` | `修改失败: <message>` (`editFail`)   | List plugin: admin open/close comment request fails                     |
+| `s`   | `#57d59f` | —                                   | Success level defined by `NotifyLevel`; no built-in trigger in 2.11.0   |
+
+Shared display rules (Artalk core): 3000ms auto-dismiss, click to dismiss,
+HTML-escaped message with newlines as `<br>`, 3px stack gap, `.atk-fade-in` /
+`.atk-fade-out` classes. Plugin additions:
+
+- Anchored to the input box (above by default); flips below the form
+  (including expanded guest fields) when viewport or clipping-ancestor bounds
+  leave no room above, and clamps inside those bounds as a last resort.
+- 225px width capped at `max-width: 100%`; right-aligned above 768px, centered
+  at 768px and below.
+- `z-index: 2100`, above the floating plug panel (2000) and editor loading
+  layer (4), below Artalk's global layers (99998+).
+- Theme-matched surfaces: Artalk's inline level colors are mapped to the
+  fork palette (tinted background, 1px semantic border, 3px left accent bar and
+  readable semantic text) with separate light/dark `--atk-notify-*` tokens.
+- 220ms fade + 4px slide-in and 160ms fade-out; honors
+  `prefers-reduced-motion: reduce`.
+
 ## Development
 
 ```bash
@@ -173,6 +210,7 @@ src/
 ├── editor/
 │   ├── editor-dom.ts    # idempotent editor DOM rearrangement (moves nodes only)
 │   ├── focus.ts         # .atk-focus/.atk-editing state + mousedown guard
+│   ├── notify.ts        # adaptive notify stack placement + visible bounds
 │   ├── avatar.ts        # Gravatar avatar bound to the email input
 │   ├── submit-btn.ts    # paper-plane icon / sendBtn text / edit-state restore
 │   ├── placeholders.ts  # hard-coded Chinese placeholders + overrides
@@ -192,6 +230,7 @@ src/
     ├── _mixins.scss     # atk-preview-flow / atk-emoticon-flow
     ├── _editor.scss     # editor shell, avatar, input box, guest fields, states
     ├── _closed.scss     # closed-comments presentation
+    ├── _notify.scss     # notify stack placement, motion and reduced motion
     ├── _panel.scss      # floating plug panel + emoticon/preview flow includes
     ├── _toolbar.scss    # actions bar (toolbar)
     ├── _comment.scss    # comment-list delta
@@ -200,7 +239,9 @@ src/
     └── _preview.scss    # preview panel
 tests/
 ├── sha256.test.ts       # SHA-256 vectors (sync + async + fallback)
-└── editor-dom.test.ts   # editor DOM rearrangement (jsdom)
+├── editor-dom.test.ts   # editor DOM rearrangement (jsdom)
+├── avatar.test.ts       # empty-email default avatar + email switching
+└── notify.test.ts       # notify placement math + controller lifecycle (jsdom)
 ```
 
 ## Compatibility & implementation notes

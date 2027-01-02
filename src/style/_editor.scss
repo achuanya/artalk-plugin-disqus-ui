@@ -267,17 +267,5 @@
         overflow: visible;
       }
     }
-
-    // -------------------------------------------------------------------------
-    //  Notify
-    // -------------------------------------------------------------------------
-    & > .atk-editor-form > .atk-notify-wrap {
-      z-index: 3;
-      position: absolute;
-      right: -2px;
-      bottom: 40px;
-      width: 225px;
-      opacity: 0.83;
-    }
   }
 }
