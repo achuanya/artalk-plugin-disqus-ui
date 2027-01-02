@@ -1,18 +1,10 @@
 import type { Context } from 'artalk'
-import type { EditorRefs } from './types'
-import { sha256Hex } from './utils/sha256'
-
-export interface AvatarController {
-  refresh(): void
-  dispose(): void
-}
+import type { PluginController } from '../shared/controller'
+import { warn } from '../shared/logger'
+import type { EditorRefs } from '../shared/types'
+import { sha256Hex } from '../utils/sha256'
 
 const DEBOUNCE_MS = 250
-
-function warn(message: string, err?: unknown): void {
-  if (err !== undefined) console.warn(`[artalk-plugin-disqus-ui] ${message}`, err)
-  else console.warn(`[artalk-plugin-disqus-ui] ${message}`)
-}
 
 /**
  * Editor Gravatar avatar driven by the email input.
@@ -20,7 +12,7 @@ function warn(message: string, err?: unknown): void {
  * Uses SHA-256 (Web Crypto with pure JS fallback) and guards against races so
  * only the latest email's hash is written to the avatar image.
  */
-export function setupAvatar(ctx: Context, refs: EditorRefs): AvatarController {
+export function setupAvatar(ctx: Context, refs: EditorRefs): PluginController {
   const { $email, $avatarImg } = refs
   let timer: number | undefined
   let disposed = false
@@ -29,6 +21,11 @@ export function setupAvatar(ctx: Context, refs: EditorRefs): AvatarController {
 
   const applyUrl = (hash: string) => {
     if (disposed) return
+    if (!hash) {
+      // No email: clear the image instead of requesting an empty-hash URL.
+      $avatarImg.removeAttribute('src')
+      return
+    }
     const gravatar = ctx.getConf().gravatar
     if (!gravatar) {
       if (!warnedGravatar) {

@@ -1,4 +1,5 @@
-import type { EditorRefs } from './types'
+import { warn } from '../shared/logger'
+import type { EditorRefs } from '../shared/types'
 
 /**
  * What the plug panel wrap currently presents. Decided by `panel.ts` from the
@@ -38,7 +39,7 @@ const EASING = 'cubic-bezier(0.4, 0, 0.2, 1)'
  * Expand / collapse motion of the emoticon panel.
  *
  * The panel is laid out in flow above the editor toolbar (`.atk-emoticon-panel`
- * in editor.scss), so its height pushes the toolbar and everything below it
+ * in _mixins.scss), so its height pushes the toolbar and everything below it
  * down. A single height animation (collapsed -> expanded) drives both
  * directions: playing it backwards collapses the panel from wherever it
  * currently is, which keeps interrupted motions continuous.
@@ -90,10 +91,11 @@ export function setupEmoticonPanelMotion(refs: EditorRefs): EmoticonPanelMotion 
     if (!(height > 0)) return null
 
     try {
-      const created = $plugPanelWrap.animate(
-        [{ height: '0px' }, { height: `${height}px` }],
-        { duration: DURATION, easing: EASING, fill: 'both' },
-      )
+      const created = $plugPanelWrap.animate([{ height: '0px' }, { height: `${height}px` }], {
+        duration: DURATION,
+        easing: EASING,
+        fill: 'both',
+      })
       created.onfinish = () => {
         // Ignore a stale `finish`: if the motion was already turned around
         // before this event got dispatched, the animation is running again.
@@ -108,7 +110,7 @@ export function setupEmoticonPanelMotion(refs: EditorRefs): EmoticonPanelMotion 
       return created
     } catch (err) {
       detach()
-      console.warn('[artalk-plugin-disqus-ui] failed to animate the emoticon panel', err)
+      warn('failed to animate the emoticon panel', err)
       return null
     }
   }

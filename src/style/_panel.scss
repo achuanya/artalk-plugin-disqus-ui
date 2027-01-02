@@ -1,0 +1,110 @@
+@use './mixins' as *;
+@use './variables' as *;
+
+.artalk {
+  .atk-main-editor {
+    .atk-input-box {
+      // -----------------------------------------------------------------------
+      //  Plug panel — WeChat-style floating panel.
+      //  Fallback for plug panels other than the emoticons and the preview;
+      //  those two are laid out in flow (see the two blocks below).
+      //  - Anchored to .atk-input-box (position: relative).
+      //  - Direction (above/below the toolbar) is decided by JS via class:
+      //      .atk-panel-place-top    → bottom edge sticks to top of .atk-bottom
+      //      .atk-panel-place-bottom → top edge sticks to bottom of .atk-input-box
+      //  - .atk-input-box uses overflow: visible so this panel can escape its box.
+      // -----------------------------------------------------------------------
+      & > .atk-plug-panel-wrap {
+        position: absolute;
+        left: -2px;
+        right: -2px;
+
+        // Stick to the top edge of .atk-bottom ($toolbar-height tall in the
+        // editing state). This is the default — JS flips to place-bottom if needed.
+        bottom: $toolbar-height;
+        z-index: 2000;
+        width: auto;
+        height: $panel-height;
+        max-height: $panel-max-height;
+        box-sizing: border-box;
+        background: var(--at-color-bg);
+        border: 1px solid var(--at-color-border);
+        border-radius: $block-radius;
+        box-shadow:
+          0 -4px 16px rgb(0 0 0 / 8%),
+          0 2px 6px rgb(0 0 0 / 4%);
+        overflow: hidden;
+        animation: 0.18s cubic-bezier(0.16, 1, 0.3, 1) both atkFadeIn;
+
+        // Sticks above the toolbar (default)
+        &.atk-panel-place-top {
+          bottom: $toolbar-height;
+          top: auto;
+          box-shadow:
+            0 -4px 16px rgb(0 0 0 / 8%),
+            0 2px 6px rgb(0 0 0 / 4%);
+        }
+
+        // Flipped: drops below the input box when there is no room above
+        &.atk-panel-place-bottom {
+          top: 100%;
+          bottom: auto;
+          margin-top: 6px;
+          box-shadow:
+            0 4px 16px rgb(0 0 0 / 8%),
+            0 -2px 6px rgb(0 0 0 / 4%);
+        }
+
+        // Stronger shadow under dark theme for visible elevation
+        @media (prefers-color-scheme: dark) {
+          background: var(--at-color-bg);
+          border-color: var(--at-color-border);
+          box-shadow:
+            0 -6px 20px rgb(0 0 0 / 45%),
+            0 2px 8px rgb(0 0 0 / 30%);
+
+          &.atk-panel-place-bottom {
+            box-shadow:
+              0 6px 20px rgb(0 0 0 / 45%),
+              0 -2px 8px rgb(0 0 0 / 30%);
+          }
+        }
+      }
+
+      // -----------------------------------------------------------------------
+      //  Emoticon panel — expands in flow INSIDE the bottom area: between the
+      //  textarea and .atk-bottom, so the toolbar buttons sit below it.
+      //  `.atk-emoticon-panel` is toggled from emoticon-panel.ts while the
+      //  emoticons are the visible plug panel, and until their collapse ends.
+      // -----------------------------------------------------------------------
+      & > .atk-plug-panel-wrap.atk-emoticon-panel {
+        @include atk-emoticon-flow;
+      }
+
+      // -----------------------------------------------------------------------
+      //  Markdown preview — break out of the floating-panel layer and flow
+      //  naturally BELOW .atk-bottom (toolbar). Height auto-fits the content,
+      //  no inner scrollbar; the page-level scrollbar is the only scroll.
+      // -----------------------------------------------------------------------
+      // The fork uses :has(> .atk-editor-plug-preview) here. Upstream keeps
+      // every plugin panel mounted as a direct child of the wrap (hidden ones
+      // have style="display: none"), so the selector is visibility-guarded and
+      // also driven by the .atk-preview-panel class toggled from panel.ts.
+      & > .atk-plug-panel-wrap:has(> .atk-editor-plug-preview:not([style*='display: none'])) {
+        @include atk-preview-flow;
+      }
+
+      & > .atk-plug-panel-wrap.atk-preview-panel {
+        @include atk-preview-flow;
+      }
+
+      // When the preview is mounted directly below, drop the toolbar's
+      // bottom-corner radius so it joins seamlessly into the preview panel.
+      & > .atk-plug-panel-wrap.atk-preview-panel + .atk-bottom,
+      &.atk-preview-panel-open > .atk-bottom {
+        border-bottom-left-radius: 0;
+        border-bottom-right-radius: 0;
+      }
+    }
+  }
+}

@@ -1,8 +1,5 @@
-import type { EditorRefs } from './types'
-
-export interface FocusController {
-  dispose(): void
-}
+import type { PluginController } from '../shared/controller'
+import type { EditorRefs } from '../shared/types'
 
 /**
  * iDisqus-style focus state machine.
@@ -12,12 +9,11 @@ export interface FocusController {
  * mousedown on toolbar / plug panel -> preventDefault to avoid stealing focus
  * from the textarea, except for real form controls inside the panel.
  */
-export function setupFocus(refs: EditorRefs): FocusController {
+export function setupFocus(refs: EditorRefs): PluginController {
   const { $textarea, $inputBox, $bottom, $plugPanelWrap } = refs
 
   const onFocus = () => {
-    $inputBox.classList.add('atk-editing')
-    $inputBox.classList.add('atk-focus')
+    $inputBox.classList.add('atk-editing', 'atk-focus')
   }
 
   const onBlur = () => {

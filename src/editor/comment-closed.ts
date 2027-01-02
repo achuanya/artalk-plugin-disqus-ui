@@ -1,10 +1,6 @@
 import type { Context } from 'artalk'
-import type { EditorRefs } from './types'
-
-export interface CommentClosedController {
-  refresh(): void
-  dispose(): void
-}
+import type { PluginController } from '../shared/controller'
+import type { EditorRefs } from '../shared/types'
 
 /** Placeholder shown in the comment box while comments are closed. */
 const CLOSED_PLACEHOLDER = '仅管理员可评论'
@@ -28,14 +24,13 @@ const CLOSED_PLACEHOLDER_ATTR = 'data-atk-closed-placeholder'
  * Artalk drives the state through the DOM (`editor-open` / `editor-close`), so
  * a MutationObserver on `.atk-textarea-wrap` keeps everything in sync no
  * matter in which order the built-in plugins and this plugin run.
+ *
+ * `apply` is idempotent and only writes on a mismatch, so the observer can
+ * simply re-run it without an "ignore my own mutations" flag.
  */
-export function setupCommentClosed(
-  ctx: Context,
-  refs: EditorRefs,
-): CommentClosedController {
+export function setupCommentClosed(ctx: Context, refs: EditorRefs): PluginController {
   const { $inputBox, $textareaWrap, $textarea } = refs
   let disposed = false
-  let applying = false
   let timer: number | null = null
   let observer: MutationObserver | null = null
   let savedReadOnly: boolean | null = null
@@ -47,11 +42,9 @@ export function setupCommentClosed(
   // Artalk keeps the textarea inline `display: none` for non-admins when
   // comments are closed; our CSS only overrides the rendering, so the inline
   // style stays the source of truth for the locked state.
-  const isLocked = (closed: boolean): boolean =>
-    closed && $textarea.style.display === 'none'
+  const isLocked = (closed: boolean): boolean => closed && $textarea.style.display === 'none'
 
-  const getDefaultPlaceholder = (): string =>
-    ctx.getConf().placeholder || ctx.$t('placeholder')
+  const getDefaultPlaceholder = (): string => ctx.getConf().placeholder || ctx.$t('placeholder')
 
   const lockTextarea = (): void => {
     if (savedReadOnly !== null) return
@@ -73,45 +66,38 @@ export function setupCommentClosed(
 
   const apply = (): void => {
     if (disposed) return
-    applying = true
-    try {
-      const closed = isClosed()
-      const locked = isLocked(closed)
+    const closed = isClosed()
+    const locked = isLocked(closed)
 
-      $inputBox.classList.toggle(CLOSED_MODE_CLASS, closed)
-      $inputBox.classList.toggle(LOCKED_CLASS, locked)
+    $inputBox.classList.toggle(CLOSED_MODE_CLASS, closed)
+    $inputBox.classList.toggle(LOCKED_CLASS, locked)
 
-      if (closed) {
-        if ($textareaWrap.getAttribute(CLOSED_PLACEHOLDER_ATTR) !== CLOSED_PLACEHOLDER) {
-          $textareaWrap.setAttribute(CLOSED_PLACEHOLDER_ATTR, CLOSED_PLACEHOLDER)
-        }
-        if ($textarea.placeholder !== CLOSED_PLACEHOLDER) {
-          $textarea.placeholder = CLOSED_PLACEHOLDER
-        }
-        if (locked) lockTextarea()
-        else unlockTextarea()
-      } else {
-        unlockTextarea()
-        $textareaWrap.removeAttribute(CLOSED_PLACEHOLDER_ATTR)
-        if ($textarea.placeholder === CLOSED_PLACEHOLDER) {
-          const placeholder = getDefaultPlaceholder()
-          if ($textarea.placeholder !== placeholder) {
-            $textarea.placeholder = placeholder
-          }
+    if (closed) {
+      if ($textareaWrap.getAttribute(CLOSED_PLACEHOLDER_ATTR) !== CLOSED_PLACEHOLDER) {
+        $textareaWrap.setAttribute(CLOSED_PLACEHOLDER_ATTR, CLOSED_PLACEHOLDER)
+      }
+      if ($textarea.placeholder !== CLOSED_PLACEHOLDER) {
+        $textarea.placeholder = CLOSED_PLACEHOLDER
+      }
+      if (locked) lockTextarea()
+      else unlockTextarea()
+    } else {
+      unlockTextarea()
+      $textareaWrap.removeAttribute(CLOSED_PLACEHOLDER_ATTR)
+      if ($textarea.placeholder === CLOSED_PLACEHOLDER) {
+        const placeholder = getDefaultPlaceholder()
+        if ($textarea.placeholder !== placeholder) {
+          $textarea.placeholder = placeholder
         }
       }
-
-      const hasContent = $textarea.value.trim() !== ''
-      $inputBox.classList.toggle(LOCKED_HAS_CONTENT_CLASS, locked && hasContent)
-
-      observer?.takeRecords()
-    } finally {
-      applying = false
     }
+
+    const hasContent = $textarea.value.trim() !== ''
+    $inputBox.classList.toggle(LOCKED_HAS_CONTENT_CLASS, locked && hasContent)
   }
 
   observer = new MutationObserver(() => {
-    if (disposed || applying) return
+    if (disposed) return
     apply()
   })
   observer.observe($textareaWrap, {
@@ -150,11 +136,13 @@ export function setupCommentClosed(
       observer?.disconnect()
       observer = null
       unlockTextarea()
-      $inputBox.classList.remove(
-        CLOSED_MODE_CLASS,
-        LOCKED_CLASS,
-        LOCKED_HAS_CONTENT_CLASS,
-      )
+      if ($textarea.placeholder === CLOSED_PLACEHOLDER) {
+        const placeholder = getDefaultPlaceholder()
+        if ($textarea.placeholder !== placeholder) {
+          $textarea.placeholder = placeholder
+        }
+      }
+      $inputBox.classList.remove(CLOSED_MODE_CLASS, LOCKED_CLASS, LOCKED_HAS_CONTENT_CLASS)
       $textareaWrap.removeAttribute(CLOSED_PLACEHOLDER_ATTR)
     },
   }

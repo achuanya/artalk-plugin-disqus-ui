@@ -1,0 +1,3 @@
+# Normalize line endings: .editorconfig mandates LF; enforce it at the Git
+# level so checkouts on Windows (core.autocrlf=true) stay Prettier-clean.
+* text=auto eol=lf

@@ -1,0 +1,170 @@
+@use './variables' as *;
+
+.artalk {
+  .atk-main-editor {
+    // ---- actions bar (collapsed by default, expands while editing) ----
+    .atk-input-box > .atk-bottom {
+      display: flex;
+      flex-flow: row wrap;
+      justify-content: space-between;
+      align-items: center;
+      height: 0;
+      padding: 0 5px;
+      background: var(--at-color-bg-grey);
+
+      // Carry its own bottom-corner radius since .atk-input-box no longer clips.
+      border-bottom-left-radius: calc($block-radius - 2px);
+      border-bottom-right-radius: calc($block-radius - 2px);
+      opacity: 0;
+      visibility: hidden;
+      overflow: hidden;
+      transition:
+        height $transition-duration ease-in-out,
+        opacity $transition-duration linear,
+        padding $transition-duration ease-in-out;
+
+      & > .atk-item {
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+      }
+
+      & > .atk-bottom-left {
+        & > .atk-state-wrap {
+          margin-right: 5px;
+        }
+
+        & > .atk-plug-btn-wrap {
+          display: flex;
+          flex-flow: row wrap;
+          align-items: center;
+          row-gap: 5px;
+        }
+      }
+
+      .atk-plug-btn {
+        display: flex;
+        justify-content: center;
+        place-items: center;
+        padding: 0;
+        line-height: 28px;
+        height: 28px;
+        width: 28px;
+        cursor: pointer;
+        color: var(--at-color-grey);
+        font-size: $font-size;
+        user-select: none;
+        background: transparent;
+        border: none;
+        border-radius: 0;
+        outline: none;
+        transition: color $transition-duration ease-in-out;
+
+        &:hover {
+          color: var(--at-color-tool-active);
+        }
+
+        &.active {
+          color: var(--at-color-tool-active);
+        }
+
+        i {
+          display: flex;
+          justify-content: center;
+          place-items: center;
+
+          &:not(:first-child) {
+            margin-left: 4px;
+          }
+        }
+      }
+
+      .atk-state-btn {
+        z-index: 2;
+        height: 26px;
+        padding: 0 0 0 10px;
+        font-size: 14px;
+        position: relative;
+        display: flex;
+        flex-direction: row;
+        justify-content: center;
+        place-items: center;
+        background: var(--at-color-bg-grey-transl);
+        cursor: pointer;
+        overflow: hidden;
+        border-radius: calc($block-radius / 2);
+
+        &:hover {
+          .atk-cancel {
+            background: rgb(0 0 0 / 4%);
+          }
+        }
+
+        @media only screen and (max-width: $breakpoint-sm) {
+          padding: 0;
+
+          .atk-text-wrap {
+            display: none;
+          }
+        }
+
+        .atk-text-wrap {
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+          padding: 0 8px 0 2px;
+          max-width: 8em;
+        }
+
+        .atk-cancel {
+          display: flex;
+          justify-content: center;
+          place-items: center;
+          padding: 0 10px;
+          font-weight: 700;
+          height: 100%;
+          background: rgb(0 0 0 / 2%);
+        }
+      }
+
+      // ---- send button: bare icon (no background / border) ----
+      & > .atk-bottom-right {
+        .atk-send-btn {
+          display: flex;
+          justify-content: center;
+          align-items: center;
+          box-sizing: border-box;
+          width: 28px;
+          height: 28px;
+          padding: 0;
+          margin: 0;
+          color: var(--at-color-grey);
+          font-size: $font-size;
+          line-height: 1;
+          white-space: nowrap;
+          background: transparent;
+          border: none;
+          border-radius: 0;
+          cursor: pointer;
+          outline: none;
+          transition: color $transition-duration ease-in-out;
+
+          .atk-send-icon {
+            width: 18px;
+            height: 18px;
+            display: block;
+            fill: currentcolor;
+          }
+
+          &:hover {
+            color: var(--at-color-tool-active);
+          }
+
+          &:active {
+            opacity: 0.8;
+          }
+        }
+      }
+    }
+  }
+}

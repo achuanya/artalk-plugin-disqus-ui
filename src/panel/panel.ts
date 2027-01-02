@@ -1,14 +1,8 @@
 import type { Editor } from 'artalk'
-import type { EditorRefs } from './types'
-import {
-  setupEmoticonPanelMotion,
-  type EmoticonPanelTarget,
-} from './emoticon-panel'
-
-export interface PanelController {
-  refresh(): void
-  dispose(): void
-}
+import type { PluginController } from '../shared/controller'
+import { warn } from '../shared/logger'
+import type { EditorRefs } from '../shared/types'
+import { setupEmoticonPanelMotion, type EmoticonPanelTarget } from './emoticon-panel'
 
 const PLACE_TOP_CLASS = 'atk-panel-place-top'
 const PLACE_BOTTOM_CLASS = 'atk-panel-place-bottom'
@@ -22,11 +16,6 @@ const DEFAULT_PANEL_HEIGHT = 240
 /** The plug panel Artalk currently displays inside `.atk-plug-panel-wrap`. */
 type ActivePanel = 'emoticons' | 'preview' | 'other' | null
 
-function warn(message: string, err?: unknown): void {
-  if (err !== undefined) console.warn(`[artalk-plugin-disqus-ui] ${message}`, err)
-  else console.warn(`[artalk-plugin-disqus-ui] ${message}`)
-}
-
 /**
  * Plug panel polyfills:
  * - emoticon panel expands in flow inside the bottom area, with an
@@ -36,7 +25,7 @@ function warn(message: string, err?: unknown): void {
  * - any other panel floats above/below the toolbar, placed by viewport space
  * - close the emoticon panel after choosing an emoticon
  */
-export function setupPanel(editor: Editor, refs: EditorRefs): PanelController {
+export function setupPanel(editor: Editor, refs: EditorRefs): PluginController {
   const { $plugPanelWrap, $inputBox, $bottom } = refs
   let disposed = false
   let rafId: number | null = null

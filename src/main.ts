@@ -1,16 +1,24 @@
 /// <reference path="./env.d.ts" />
+// The reference above is required by @artalk/plugin-kit's d.ts rollup, which
+// compiles `src/main.ts` as a standalone program: it pulls in `env.d.ts` so the
+// `*.scss?inline` module declaration is visible outside the tsconfig include.
 import type { ArtalkPlugin, Context, Editor } from 'artalk'
 import styles from './style/index.scss?inline'
-import type { ArtalkDisqusUiPluginOptions, EditorRefs } from './types'
-import { ensureEditorDom } from './editor-dom'
-import { setupFocus, type FocusController } from './focus'
-import { setupAvatar, type AvatarController } from './avatar'
-import { setupSubmitBtn, type SubmitBtnController } from './submit-btn'
-import { applyPlaceholders } from './placeholders'
-import { setupCommentDate, type CommentDateController } from './comment-date'
-import { setupPanel, type PanelController } from './panel'
-import { setupPreviewSync, type PreviewSyncController } from './preview-sync'
-import { setupCommentClosed, type CommentClosedController } from './comment-closed'
+import type { ArtalkDisqusUiPluginOptions } from './options'
+import type { PluginController } from './shared/controller'
+import { warn } from './shared/logger'
+import type { EditorRefs } from './shared/types'
+import { setupFocus } from './editor/focus'
+import { setupAvatar } from './editor/avatar'
+import { ensureEditorDom } from './editor/editor-dom'
+import { setupSubmitBtn } from './editor/submit-btn'
+import { applyPlaceholders } from './editor/placeholders'
+import { setupCommentClosed } from './editor/comment-closed'
+import { setupCommentDate } from './comment/comment-date'
+import { setupPanel } from './panel/panel'
+import { setupPreviewSync } from './panel/preview-sync'
+
+export type { ArtalkDisqusUiPluginOptions } from './options'
 
 const STYLE_ID = 'artalk-plugin-disqus-ui-style'
 
@@ -28,45 +36,30 @@ function getEditor(ctx: Context): Editor | null {
   try {
     const editor = ctx.inject('editor')
     if (!editor) {
-      console.warn('[artalk-plugin-disqus-ui] editor service is unavailable')
+      warn('editor service is unavailable')
       return null
     }
     return editor
   } catch (err) {
-    console.warn('[artalk-plugin-disqus-ui] failed to inject editor service', err)
+    warn('failed to inject editor service', err)
     return null
   }
 }
 
-export const ArtalkDisqusUiPlugin: ArtalkPlugin<ArtalkDisqusUiPluginOptions> = (
-  ctx,
-  options,
-) => {
+const sameEditorRefs = (a: EditorRefs, b: EditorRefs): boolean =>
+  (Object.keys(a) as (keyof EditorRefs)[]).every((key) => a[key] === b[key])
+
+export const ArtalkDisqusUiPlugin: ArtalkPlugin<ArtalkDisqusUiPluginOptions> = (ctx, options) => {
   ensureStyleInjected()
 
   let refs: EditorRefs | null = null
-  let focus: FocusController | null = null
-  let avatar: AvatarController | null = null
-  let submitBtn: SubmitBtnController | null = null
-  let panel: PanelController | null = null
-  let previewSync: PreviewSyncController | null = null
-  let commentDate: CommentDateController | null = null
-  let commentClosed: CommentClosedController | null = null
+  let editorControllers: PluginController[] = []
+  let commentDate: PluginController | null = null
   let disposed = false
 
   const disposeEditorControllers = () => {
-    focus?.dispose()
-    focus = null
-    avatar?.dispose()
-    avatar = null
-    submitBtn?.dispose()
-    submitBtn = null
-    panel?.dispose()
-    panel = null
-    previewSync?.dispose()
-    previewSync = null
-    commentClosed?.dispose()
-    commentClosed = null
+    for (const controller of editorControllers) controller.dispose()
+    editorControllers = []
   }
 
   const syncEditorDom = (editor: Editor): EditorRefs | null => {
@@ -82,21 +75,27 @@ export const ArtalkDisqusUiPlugin: ArtalkPlugin<ArtalkDisqusUiPluginOptions> = (
   }
 
   const setupEditorFeatures = (editor: Editor, editorRefs: EditorRefs) => {
-    if (!focus) focus = setupFocus(editorRefs)
-    if (!avatar) avatar = setupAvatar(ctx, editorRefs)
-    if (!submitBtn) submitBtn = setupSubmitBtn(ctx, editor, editorRefs)
-    if (!panel) panel = setupPanel(editor, editorRefs)
-    if (!previewSync) previewSync = setupPreviewSync(ctx, editor, editorRefs)
-    if (!commentClosed) commentClosed = setupCommentClosed(ctx, editorRefs)
+    if (editorControllers.length > 0) return
+    editorControllers = [
+      setupFocus(editorRefs),
+      setupAvatar(ctx, editorRefs),
+      setupSubmitBtn(ctx, editor, editorRefs),
+      setupPanel(editor, editorRefs),
+      setupPreviewSync(ctx, editor, editorRefs),
+      setupCommentClosed(ctx, editorRefs),
+    ]
   }
 
-  const onMounted = () => {
+  const refreshEditorFeatures = () => {
+    for (const controller of editorControllers) controller.refresh?.()
+  }
+
+  /** Shared handler for `mounted` and `updated`: re-sync DOM, then re-apply state. */
+  const sync = () => {
     if (disposed) return
 
-    if (!commentDate) {
-      commentDate = setupCommentDate(ctx)
-      commentDate.scan()
-    }
+    if (!commentDate) commentDate = setupCommentDate(ctx)
+    commentDate.refresh?.()
 
     const editor = getEditor(ctx)
     if (!editor) return
@@ -106,27 +105,7 @@ export const ArtalkDisqusUiPlugin: ArtalkPlugin<ArtalkDisqusUiPluginOptions> = (
 
     setupEditorFeatures(editor, editorRefs)
     applyPlaceholders(editorRefs, options)
-    commentClosed?.refresh()
-  }
-
-  const onUpdated = () => {
-    if (disposed) return
-
-    commentDate?.scan()
-
-    const editor = getEditor(ctx)
-    if (!editor) return
-
-    const editorRefs = syncEditorDom(editor)
-    if (!editorRefs) return
-
-    setupEditorFeatures(editor, editorRefs)
-    applyPlaceholders(editorRefs, options)
-    avatar?.refresh()
-    submitBtn?.apply()
-    panel?.refresh()
-    previewSync?.onUpdated()
-    commentClosed?.refresh()
+    refreshEditorFeatures()
   }
 
   const onUnmounted = () => {
@@ -138,23 +117,18 @@ export const ArtalkDisqusUiPlugin: ArtalkPlugin<ArtalkDisqusUiPluginOptions> = (
     commentDate = null
     refs = null
 
-    ctx.off('mounted', onMounted)
-    ctx.off('updated', onUpdated)
+    ctx.off('mounted', sync)
+    ctx.off('updated', sync)
     ctx.off('unmounted', onUnmounted)
   }
 
   ctx.watchConf(['sendBtn'], () => {
     if (disposed) return
-    submitBtn?.apply()
+    refreshEditorFeatures()
   })
-  ctx.on('mounted', onMounted)
-  ctx.on('updated', onUpdated)
+  ctx.on('mounted', sync)
+  ctx.on('updated', sync)
   ctx.on('unmounted', onUnmounted)
-}
-
-function sameEditorRefs(a: EditorRefs, b: EditorRefs): boolean {
-  const keys = Object.keys(a) as (keyof EditorRefs)[]
-  return keys.every((key) => a[key] === b[key])
 }
 
 // `@artalk/plugin-kit` injects this browser-global registration through its
@@ -164,11 +138,14 @@ function sameEditorRefs(a: EditorRefs, b: EditorRefs): boolean {
 // regardless of the platform (and double registration on other platforms is a
 // harmless no-op because Artalk stores plugins in a Set).
 if (typeof window !== 'undefined') {
-  const win = window as typeof window & {
-    ArtalkPlugins?: Record<string, unknown>
-    Artalk?: { use?: (plugin: ArtalkPlugin<ArtalkDisqusUiPluginOptions>) => void }
-  }
-  if (!win.ArtalkPlugins) win.ArtalkPlugins = {}
-  win.ArtalkPlugins.ArtalkDisqusUiPlugin = ArtalkDisqusUiPlugin
-  if (typeof win.Artalk?.use === 'function') win.Artalk.use(ArtalkDisqusUiPlugin)
+  // `ArtalkPlugins` is typed by Artalk's global Window augmentation; Artalk
+  // itself is only exposed as a global by the embed scripts, hence the cast.
+  window.ArtalkPlugins = window.ArtalkPlugins ?? {}
+  window.ArtalkPlugins.ArtalkDisqusUiPlugin = ArtalkDisqusUiPlugin
+  const globalArtalk = (
+    window as typeof window & {
+      Artalk?: { use?: (plugin: ArtalkPlugin<ArtalkDisqusUiPluginOptions>) => void }
+    }
+  ).Artalk
+  if (typeof globalArtalk?.use === 'function') globalArtalk.use(ArtalkDisqusUiPlugin)
 }

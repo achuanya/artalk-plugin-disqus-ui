@@ -84,6 +84,12 @@ interface ArtalkDisqusUiPluginOptions {
 }
 ```
 
+The interface is exported for TypeScript consumers:
+
+```ts
+import type { ArtalkDisqusUiPluginOptions } from 'artalk-plugin-disqus-ui'
+```
+
 Example:
 
 ```ts
@@ -120,6 +126,19 @@ It needs a reachable Artalk backend — edit `artalkInitOptions` in
 `vite.config.ts` (defaults to `pageKey: '/'`,
 `server: 'http://localhost:23366'`, `site: 'ArtalkDev'`).
 
+### Checks
+
+```bash
+pnpm typecheck   # tsc --noEmit for src, tests and config files
+pnpm lint        # ESLint (flat config) + Stylelint (SCSS)
+pnpm format      # Prettier write
+pnpm format:check
+pnpm test        # Vitest (jsdom)
+```
+
+CI runs `typecheck`, `lint`, `test` and `build` on every push to `main` and
+on pull requests (`.github/workflows/ci.yml`).
+
 ### Build
 
 ```bash
@@ -145,26 +164,43 @@ There are no runtime dependencies and no separate CSS file to load.
 ```
 src/
 ├── main.ts              # ArtalkDisqusUiPlugin entry, lifecycle orchestration
-├── types.ts             # plugin options + internal editor element refs
+├── options.ts           # public plugin options (ArtalkDisqusUiPluginOptions)
 ├── env.d.ts             # vite/client + *.scss?inline typing
-├── editor-dom.ts        # idempotent editor DOM rearrangement (moves nodes only)
-├── focus.ts             # .atk-focus/.atk-editing state + mousedown guard
-├── avatar.ts            # Gravatar avatar bound to the email input
-├── submit-btn.ts        # paper-plane icon / sendBtn text / edit-state restore
-├── placeholders.ts      # hard-coded Chinese placeholders + overrides
-├── comment-date.ts      # move date to footer actions + insert dot
-├── panel.ts             # panel top/bottom placement, emoticon close, preview class
-├── preview-sync.ts      # P2 preview height sync + textarea transition patch
-├── utils/sha256.ts      # Web Crypto SHA-256 + pure JS fallback
+├── shared/
+│   ├── controller.ts    # PluginController { refresh?(), dispose() }
+│   ├── logger.ts        # warn() with the plugin log prefix
+│   └── types.ts         # internal editor element refs (EditorRefs / EditorUI)
+├── editor/
+│   ├── editor-dom.ts    # idempotent editor DOM rearrangement (moves nodes only)
+│   ├── focus.ts         # .atk-focus/.atk-editing state + mousedown guard
+│   ├── avatar.ts        # Gravatar avatar bound to the email input
+│   ├── submit-btn.ts    # paper-plane icon / sendBtn text / edit-state restore
+│   ├── placeholders.ts  # hard-coded Chinese placeholders + overrides
+│   └── comment-closed.ts # closed-comments placeholder presentation
+├── panel/
+│   ├── panel.ts         # panel top/bottom placement, emoticon close, preview class
+│   ├── emoticon-panel.ts # emoticon panel expand/collapse motion
+│   └── preview-sync.ts  # P2 preview height sync + textarea transition patch
+├── comment/
+│   └── comment-date.ts  # move date to footer actions + insert dot
+├── utils/
+│   └── sha256.ts        # Web Crypto SHA-256 + pure JS fallback
 └── style/
-    ├── index.scss       # @use entry
-    ├── _variables.scss
-    ├── _color.scss      # fork color tokens scoped with :root
-    ├── editor.scss      # fork editor styles scoped under .artalk
-    ├── comment.scss     # comment-list delta
-    ├── main.scss        # common button / emoticon delta
-    ├── emoticons.scss   # emoticon panel
-    └── preview.scss     # preview panel
+    ├── index.scss       # @use entry (cascade order)
+    ├── _variables.scss  # shared metrics and breakpoints
+    ├── _tokens.scss     # fork color tokens scoped with :root
+    ├── _mixins.scss     # atk-preview-flow / atk-emoticon-flow
+    ├── _editor.scss     # editor shell, avatar, input box, guest fields, states
+    ├── _closed.scss     # closed-comments presentation
+    ├── _panel.scss      # floating plug panel + emoticon/preview flow includes
+    ├── _toolbar.scss    # actions bar (toolbar)
+    ├── _comment.scss    # comment-list delta
+    ├── _common.scss     # common button / emoticon delta
+    ├── _emoticons.scss  # emoticon panel
+    └── _preview.scss    # preview panel
+tests/
+├── sha256.test.ts       # SHA-256 vectors (sync + async + fallback)
+└── editor-dom.test.ts   # editor DOM rearrangement (jsdom)
 ```
 
 ## Compatibility & implementation notes
@@ -214,12 +250,12 @@ Source repository: [`achuanya/artalk-lite`](https://github.com/achuanya/artalk-l
 | --- | --- | --- |
 | `dcfd942c` | Rebuild editor & comment UI (core design) | Ported SCSS, DOM rearrange, focus, avatar, submit icon, placeholders, comment date |
 | `87c54b3a` | Smart panel placement, keep focus on toolbar/panel click, panel CSS, hidden emoticon scrollbar | `panel.ts` + CSS, `focus.ts` mousedown guard, `emoticons.scss` |
-| `e458db1c` | Emoticon size/alignment, 25px `img[atk-emoticon]`, common action button font | CSS (`main.scss`) |
+| `e458db1c` | Emoticon size/alignment, 25px `img[atk-emoticon]`, common action button font | CSS (`_common.scss`) |
 | `de58b703` | Preview/textarea height sync, image load listeners, textarea transition patch | `preview-sync.ts` (P2) |
-| `41e29d66` | Collapsed height 48px → 50px | CSS (`editor.scss`) |
-| `822f560f` | Comment actions spacing 1px → 6px | CSS (`comment.scss`) |
+| `41e29d66` | Collapsed height 48px → 50px | CSS (`_editor.scss`) |
+| `822f560f` | Comment actions spacing 1px → 6px | CSS (`_comment.scss`) |
 | `1c4202d2` | Close panel after selecting an emoticon | `panel.ts` click delegation |
-| `99f15874` | ≤820px: hide avatar, full-width form, min-height fallback | CSS (`editor.scss`) |
+| `99f15874` | ≤820px: hide avatar, full-width form, min-height fallback | CSS (`_editor.scss`) |
 
 The demo-only background changes in `ui/artalk/index.html` were intentionally
 not ported.

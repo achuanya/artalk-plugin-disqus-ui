@@ -1,7 +1,11 @@
 @use './variables';
-@use './color';
+@use './tokens';
+@use './mixins';
 @use './editor';
+@use './closed';
+@use './panel';
+@use './toolbar';
 @use './comment';
-@use './main';
+@use './common';
 @use './emoticons';
 @use './preview';

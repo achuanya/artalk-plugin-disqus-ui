@@ -1,13 +1,10 @@
-@use './variables' as *;
-
 .artalk {
   .atk-editor-plug-preview {
-    // 严令禁止出现滚动条
+    // Never show a scrollbar: the preview height is synced to the textarea.
     overflow: hidden;
     height: 100%;
     width: 100%;
     padding: 10px calc(10px + 5px);
     box-sizing: border-box;
   }
-
 }

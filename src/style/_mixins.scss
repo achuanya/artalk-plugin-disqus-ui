@@ -1,0 +1,136 @@
+@use './variables' as *;
+
+@mixin atk-preview-flow {
+  position: relative;
+  inset: auto;
+  z-index: auto;
+
+  // .atk-input-box is `display: flex; flex-direction: column`, so a large
+  // order value reliably pushes the preview after .atk-bottom.
+  order: 99;
+  width: auto;
+
+  // Height is synced to the textarea by JS; no fixed height or min-height here.
+  height: auto;
+  min-height: 0;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  background: var(--at-color-bg);
+  border: none;
+
+  // Subtle hairline to bridge the toolbar and the preview.
+  border-top: 1px dashed var(--at-color-border);
+  border-radius: 0 0 calc($block-radius - 2px) calc($block-radius - 2px);
+  box-shadow: none;
+
+  // Never show a scrollbar: the page-level scrollbar is the only scroll.
+  overflow: hidden;
+  animation: none;
+
+  // Cancel the floating-placement variants set by JS — we don't float.
+  &.atk-panel-place-top,
+  &.atk-panel-place-bottom {
+    position: relative;
+    top: auto;
+    bottom: auto;
+    margin-top: 0;
+    box-shadow: none;
+  }
+
+  // The preview height is synced to the textarea by JS (inline style), so do
+  // not override it with height: auto; keep both heights equal and scroll-free.
+  & > .atk-editor-plug-preview {
+    max-height: none;
+    overflow: hidden;
+  }
+}
+
+// ---------------------------------------------------------------------------
+//  Emoticon panel — expands in flow inside the bottom area.
+//  The wrap sits between the textarea and .atk-bottom, so the toolbar (and
+//  everything below it) is pushed down and its buttons end up below the panel.
+//  The resting style is the fully expanded state; the expand/collapse motion
+//  (height) is driven from JS by emoticon-panel.ts.
+// ---------------------------------------------------------------------------
+@mixin atk-emoticon-flow {
+  // Outer height of the panel. `min()` keeps the 60vh cap for short viewports
+  // visible to the panel content below, where a plain `height` + `max-height`
+  // pair would only clip it.
+  --atk-emoticon-panel-height: min(#{$panel-height}, #{$panel-max-height});
+
+  // Divider colour; overridden by `.atk-focus` below.
+  --atk-emoticon-divider-color: var(--at-color-border);
+
+  position: relative;
+  inset: auto;
+  z-index: auto;
+
+  // DOM order already places the wrap between textarea and toolbar.
+  order: 0;
+
+  // Never shrink below its height, so the toolbar keeps its own height.
+  flex: none;
+  width: auto;
+  height: var(--atk-emoticon-panel-height);
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  background: var(--at-color-bg);
+
+  // No layout border: a border-top would make the border-box at least 2px
+  // tall even at `height: 0`, shifting the toolbar by 2px at both ends of the
+  // motion. The divider is drawn by ::before instead, fixed at the top edge.
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  overflow: hidden;
+  animation: none;
+
+  // The motion is driven by JS; upstream declares `transition: height` here.
+  transition: none;
+
+  // Fixed divider against the textarea. It stays anchored to the panel's top
+  // edge regardless of the animated height, so the line under the textarea
+  // does not move while the toolbar slides down with the expanding panel.
+  // z-index keeps it above the panel content (including Artalk's loading
+  // overlay, z-index 4).
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: var(--atk-emoticon-divider-color);
+    pointer-events: none;
+    z-index: 5;
+  }
+
+  // Cancel the floating-placement variants set by JS — we don't float.
+  &.atk-panel-place-top,
+  &.atk-panel-place-bottom {
+    position: relative;
+    top: auto;
+    bottom: auto;
+    margin-top: 0;
+    box-shadow: none;
+  }
+
+  // The panel content keeps its full height while the wrap height is animated
+  // (0 -> full), so the wrap clips it from the bottom instead of reflowing the
+  // emoticon grid on every frame.
+  & > .atk-editor-plug-emoticons {
+    position: relative;
+    height: var(--atk-emoticon-panel-height);
+  }
+
+  // Artalk closes a panel by hiding the wrap inline. `.atk-panel-closing` is
+  // added only while the collapse motion plays; `!important` keeps the wrap
+  // rendered on top of that inline `display: none`, which stays untouched as
+  // the source of truth.
+  &.atk-panel-closing {
+    display: block !important;
+  }
+}

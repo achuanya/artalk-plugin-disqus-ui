@@ -1,0 +1,49 @@
+.artalk {
+  .atk-main-editor {
+    // -------------------------------------------------------------------------
+    //  Comments closed
+    //  Artalk prepends a `.atk-comment-closed` notice bar (with a divider line)
+    //  into `.atk-textarea-wrap`. The plugin shows the notice as the textarea
+    //  placeholder instead (`comment-closed.ts`), so hide the bar and keep the
+    //  collapsed box clean.
+    // -------------------------------------------------------------------------
+    .atk-input-box {
+      &.atk-comment-closed-mode > .atk-textarea-wrap > .atk-comment-closed {
+        display: none;
+      }
+
+      // Non-admin visitors: Artalk hides the textarea inline when comments are
+      // closed. Bring it back as a non-interactive box so the "仅管理员可评论"
+      // placeholder is still shown inside the comment box.
+      &.atk-comment-closed-locked > .atk-textarea-wrap > .atk-textarea {
+        display: block !important;
+        pointer-events: none;
+        cursor: default;
+      }
+
+      // A restored draft can leave text in the locked textarea, which would
+      // hide the native placeholder. Hide the text and draw the notice over
+      // the collapsed box instead.
+      &.atk-comment-closed-locked-has-content > .atk-textarea-wrap {
+        & > .atk-textarea {
+          color: transparent;
+        }
+
+        &::after {
+          content: attr(data-atk-closed-placeholder);
+          position: absolute;
+          top: 0;
+          left: 14px;
+          right: 14px;
+          font-size: 15px;
+          line-height: 44px;
+          color: var(--at-color-meta);
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          pointer-events: none;
+        }
+      }
+    }
+  }
+}
