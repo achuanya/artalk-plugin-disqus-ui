@@ -2,9 +2,17 @@ import type { Context } from 'artalk'
 import type { PluginController } from '../shared/controller'
 import { warn } from '../shared/logger'
 import type { EditorRefs } from '../shared/types'
-import { sha256Hex } from '../utils/sha256'
+import { sha256Hex, sha256HexSync } from '../utils/sha256'
 
 const DEBOUNCE_MS = 250
+
+/**
+ * SHA-256 of the empty string. Gravatar never has an account for it, so with
+ * Artalk's default `gravatar.params` (`d=mp`) the request resolves to the
+ * configured default avatar — the same image a random non-existent email
+ * yields. Used while the email input is empty instead of clearing `src`.
+ */
+const EMPTY_EMAIL_HASH = sha256HexSync('')
 
 /**
  * Editor Gravatar avatar driven by the email input.
@@ -21,11 +29,6 @@ export function setupAvatar(ctx: Context, refs: EditorRefs): PluginController {
 
   const applyUrl = (hash: string) => {
     if (disposed) return
-    if (!hash) {
-      // No email: clear the image instead of requesting an empty-hash URL.
-      $avatarImg.removeAttribute('src')
-      return
-    }
     const gravatar = ctx.getConf().gravatar
     if (!gravatar) {
       if (!warnedGravatar) {
@@ -36,7 +39,9 @@ export function setupAvatar(ctx: Context, refs: EditorRefs): PluginController {
     }
     const mirror = String(gravatar.mirror || '')
     const params = String(gravatar.params || '')
-    $avatarImg.src = `${mirror.replace(/\/$/, '')}/${hash}?${params.replace(/^\?/, '')}`
+    const emailHash = hash || EMPTY_EMAIL_HASH
+    const url = `${mirror.replace(/\/$/, '')}/${emailHash}?${params.replace(/^\?/, '')}`
+    if ($avatarImg.getAttribute('src') !== url) $avatarImg.src = url
   }
 
   const refresh = () => {
